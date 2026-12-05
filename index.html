@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Gate Control | Validación Móvil</title>
+  <title>Gate Control | Validación Aduanal</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; padding-bottom: 40px; }
@@ -61,7 +61,7 @@
       </div>
     </div>
     <div class="toolbar">
-      <input id="apiKey" type="password" placeholder="Gemini API Key..." />
+      <input id="apiKey" type="password" placeholder="Pegar Gemini API Key (AIzaSy...)" />
       <button onclick="cargarDemo(1)" class="btn-sm g">Demo Verde</button>
       <button onclick="cargarDemo(2)" class="btn-sm r">Demo Rojo</button>
       <button onclick="limpiarTodo()" class="btn-sm">Limpiar</button>
@@ -91,8 +91,8 @@
         <label for="fileTicket" class="upload-box">
           <img id="previewTicket" />
           <div id="placeholderTicket" class="upload-text">
-            <strong>📸 Tocar para tomar foto del Ticket</strong>
-            <span>O seleccionar imagen de galería</span>
+            <strong>📸 Tocar para subir o tomar foto del Ticket</strong>
+            <span>JPG, PNG o captura de cámara</span>
           </div>
           <input id="fileTicket" type="file" accept="image/*" capture="environment" hidden onchange="previsualizarImagen(this, 'previewTicket', 'placeholderTicket', 'statusImgTicket')" />
         </label>
@@ -114,7 +114,7 @@
         <label for="filePedimento" class="upload-box">
           <img id="previewPedimento" />
           <div id="placeholderPedimento" class="upload-text">
-            <strong>📄 Tocar para tomar foto del Pedimento</strong>
+            <strong>📄 Tocar para subir o tomar foto del Pedimento</strong>
             <span>Enfoque datos y código de barras</span>
           </div>
           <input id="filePedimento" type="file" accept="image/*" capture="environment" hidden onchange="previsualizarImagen(this, 'previewPedimento', 'placeholderPedimento', 'statusImgPed')" />
@@ -133,31 +133,47 @@
     if (localStorage.getItem('gemini_key')) apiInput.value = localStorage.getItem('gemini_key');
     apiInput.addEventListener('change', () => localStorage.setItem('gemini_key', apiInput.value.trim()));
 
-    let base64Ticket = null, mimeTicket = null, base64Pedimento = null, mimePedimento = null;
+    let base64Ticket = null, base64Pedimento = null;
+
+    function comprimirImagen(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1200;
+          let width = img.width, height = img.height;
+          if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
 
     function previsualizarImagen(input, imgId, placeholderId, statusId) {
       const file = input.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
+      comprimirImagen(file, function(dataUrl) {
         const img = document.getElementById(imgId);
-        img.src = e.target.result;
+        img.src = dataUrl;
         img.style.display = 'block';
         document.getElementById(placeholderId).style.display = 'none';
         const st = document.getElementById(statusId);
         st.textContent = '✔ Foto lista';
         st.classList.add('ok');
-        const base64Data = e.target.result.split(',')[1];
-        if (imgId === 'previewTicket') { base64Ticket = base64Data; mimeTicket = file.type; }
-        else { base64Pedimento = base64Data; mimePedimento = file.type; }
-      };
-      reader.readAsDataURL(file);
+        const base64Data = dataUrl.split(',')[1];
+        if (imgId === 'previewTicket') base64Ticket = base64Data;
+        else base64Pedimento = base64Data;
+      });
     }
 
     async function extraerConIA() {
       const key = apiInput.value.trim();
-      if (!key) { alert('Pega tu Gemini API Key arriba para leer las fotos o usa Demo Verde / Demo Rojo.'); apiInput.focus(); return; }
-      if (!base64Ticket || !base64Pedimento) { alert('Toma o sube ambas fotos (Ticket y Pedimento) primero.'); return; }
+      if (!key) { alert('Pega tu Gemini API Key arriba primero.'); apiInput.focus(); return; }
+      if (!base64Ticket || !base64Pedimento) { alert('Sube ambas fotos (Ticket y Pedimento) primero.'); return; }
 
       const btn = document.getElementById('btnProcesarIA');
       btn.disabled = true;
@@ -166,21 +182,33 @@
       const prompt = `Eres un OCR aduanal. Extrae datos de Imagen 1 (Ticket Báscula) e Imagen 2 (Anexo Pedimento, leyendo también código de barras/QR si existe). Respeta exactamente letras O vs ceros 0. Devuelve SOLO JSON válido:
       {"ticket":{"pedimento":"","placa":"","copia_simple":"","peso_neto":""},"pedimento":{"pedimento":"","placa":"","copia_simple":"","cantidad_mercancia":""}}`;
 
+      const isAIza = key.startsWith('AIza');
+      const url = isAIza
+        ? `https://googleapis.com{encodeURIComponent(key)}`
+        : `https://googleapis.com`;
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (!isAIza) headers['x-goog-api-key'] = key;
+
       try {
-        const res = await fetch(`https://googleapis.com{key}`, {
+        const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: headers,
           body: JSON.stringify({
             contents: [{ parts: [
               { text: prompt },
-              { inline_data: { mime_type: mimeTicket, data: base64Ticket } },
-              { inline_data: { mime_type: mimePedimento, data: base64Pedimento } }
+              { inline_data: { mime_type: "image/jpeg", data: base64Ticket } },
+              { inline_data: { mime_type: "image/jpeg", data: base64Pedimento } }
             ]}],
             generationConfig: { response_mime_type: "application/json", temperature: 0 }
           })
         });
+
         const data = await res.json();
-        if (data.error) throw new Error(data.error.message);
+        if (!res.ok || data.error) {
+          throw new Error(data.error ? data.error.message : `HTTP ${res.status}`);
+        }
+
         const r = JSON.parse(data.candidates[0].content.parts[0].text);
 
         document.getElementById('t_ped').value = r.ticket.pedimento || '';
@@ -195,13 +223,12 @@
         validarTodo();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch (err) {
-        alert('Error: ' + err.message);
+        alert('Error: ' + err.message + '\n\nNota: Si tu clave empieza con "AQ.", genera una clave estándar ("AIzaSy...") en https://google.com.');
       } finally {
         btn.disabled = false;
         btn.textContent = '📷 EXTRAER Y VALIDAR FOTOS';
       }
     }
-
     function validarTodo() {
       const rawTPed = document.getElementById('t_ped').value, rawPPed = document.getElementById('p_ped').value;
       const rawTPlaca = document.getElementById('t_placa').value, rawPPlaca = document.getElementById('p_placa').value;
