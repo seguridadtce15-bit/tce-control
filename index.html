@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Gate Control v2 | Validación Aduanal</title>
+  <title>Gate Control v3 | Validación Aduanal</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; padding-bottom: 40px; }
@@ -57,7 +57,7 @@
       <div class="brand-wrap">
         <div class="brand-icon">🛡️</div>
         <div class="brand">
-          <h1>GATE CONTROL v2</h1>
+          <h1>GATE CONTROL v3</h1>
           <p>Validación Ticket vs. Pedimento</p>
         </div>
       </div>
@@ -129,7 +129,7 @@
       </div>
     </div>
   </main>
-  <script src="https://jsdelivr.net"></script>
+  <script src="./tesseract.min.js"></script>
   <script>
     let imgTicketData = null, imgPedimentoData = null;
 
@@ -157,22 +157,30 @@
         return;
       }
       if (typeof Tesseract === 'undefined') {
-        alert('No se pudo descargar el motor OCR. Revisa tu conexión a internet y recarga la página.');
+        alert('No se encontró tesseract.min.js en tu carpeta de GitHub. Espera 30 segundos y recarga.');
         return;
       }
 
       const btn = document.getElementById('btnProcesarIA');
       btn.disabled = true;
-      btn.textContent = '⏳ LEYENDO TICKET (1/2)...';
+      btn.textContent = '⏳ INICIANDO LECTOR LOCAL...';
 
       try {
-        const resTicket = await Tesseract.recognize(imgTicketData, 'spa');
+        const worker = await Tesseract.createWorker('spa', 1, {
+          workerPath: './worker.min.js',
+          corePath: './tesseract-core-simd-lstm.wasm.js',
+          langPath: './'
+        });
+
+        btn.textContent = '⏳ LEYENDO TICKET (1/2)...';
+        const resTicket = await worker.recognize(imgTicketData);
         const textoT = resTicket.data.text;
 
         btn.textContent = '⏳ LEYENDO PEDIMENTO (2/2)...';
-
-        const resPed = await Tesseract.recognize(imgPedimentoData, 'spa');
+        const resPed = await worker.recognize(imgPedimentoData);
         const textoP = resPed.data.text;
+
+        await worker.terminate();
 
         const pedT = (textoT.match(/\b\d{4}[-\s]?\d{7}\b/) || [''])[0];
         const placaT = (textoT.match(/\b[A-Z]{2,4}[-\s]?\d{5,6}\b/i) || [''])[0];
@@ -201,7 +209,7 @@
         validarTodo();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch (err) {
-        alert('Error al leer imagen: ' + err.message);
+        alert('Detalle OCR: ' + err.message);
       } finally {
         btn.disabled = false;
         btn.textContent = '📷 EXTRAER Y VALIDAR FOTOS';
