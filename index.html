@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gate Control | Validación Aduanal</title>
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://unpkg.com"></script>
+  <script>
+    if (typeof Tesseract === 'undefined') {
+      document.write('<script src="https://jsdelivr.net"><\/script>');
+    }
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; padding-bottom: 40px; }
@@ -152,6 +157,10 @@
     }
 
     async function extraerConOCR() {
+      if (typeof Tesseract === 'undefined') {
+        alert('El lector OCR aún está cargando o fue bloqueado por la red. Recarga la página con Ctrl+F5.');
+        return;
+      }
       if (!imgTicketData || !imgPedimentoData) {
         alert('Toma o sube ambas fotos (Ticket y Pedimento) primero.');
         return;
@@ -170,7 +179,6 @@
         const resPed = await Tesseract.recognize(imgPedimentoData, 'spa');
         const textoP = resPed.data.text;
 
-        // Extracción inteligente de patrones de Ticket TCE
         const pedT = (textoT.match(/\b\d{4}[-\s]?\d{7}\b/) || [''])[0];
         const placaT = (textoT.match(/\b[A-Z]{2,4}[-\s]?\d{5,6}\b/i) || [''])[0];
         const copiaTMatch = textoT.match(/(?:COPIA|SIMPLE|CONSECUTIVO)[:\s#]*(\d{3,4})/i) || textoT.match(/\b0\d{3}\b/);
@@ -178,7 +186,6 @@
         const pesoTMatch = textoT.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{2})?)\s*(?:KG|KGS)/i);
         const pesoT = pesoTMatch ? pesoTMatch[1] : '';
 
-        // Extracción inteligente de patrones de Pedimento
         const pedP = (textoP.match(/\b\d{2}\s*\d{2}\s*\d{4}\s*\d{7}\b/) || textoP.match(/\b\d{4}[-\s]?\d{7}\b/) || [''])[0];
         const placaP = (textoP.match(/\b[A-Z0-9]{2,4}\d{5,6}\b/i) || [''])[0];
         const copiaPMatch = textoP.match(/(?:COPIA|CONSECUTIVO|SIMPLE)[:\s#]*(\d{1,4})/i) || textoP.match(/\b(\d{1,4})\s*de\s*\d{1,4}\b/i);
