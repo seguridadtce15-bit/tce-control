@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gate Control | Validación Móvil</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding-bottom: 40px; }
+    header { background: #020617; padding: 14px 16px; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 50; }
+    .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .brand-icon { width: 36px; height: 36px; background: #2563eb; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; }
+    .brand h1 { font-size: 15px; font-weight: 800; }
+    .brand p { font-size: 11px; color: #94a3b8; }
+    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .toolbar input { flex: 1; min-width: 130px; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+    .btn-sm { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .btn-sm.g { color: #34d399; }
+    .btn-sm.r { color: #fb7185; }
+    .container { max-width: 500px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 16px; }
+    .semaforo { background: #1e293b; border: 2px solid #334155; border-radius: 18px; padding: 18px; transition: 0.25s; box-shadow: 0 10px 25px rgba(0,0,0,0.35); }
+    .semaforo.verde { background: #059669; border-color: #34d399; }
+    .semaforo.rojo { background: #e11d48; border-color: #fda4af; }
+    .sem-row { display: flex; align-items: center; gap: 14px; }
+    .luz { width: 56px; height: 56px; border-radius: 50%; background: #334155; border: 3px solid #64748b; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 24px; font-weight: 900; }
+    .semaforo.verde .luz { background: #34d399; border-color: #fff; color: #064e3b; }
+    .semaforo.rojo .luz { background: #fda4af; border-color: #fff; color: #881337; }
+    .badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,0.3); margin-bottom: 4px; }
+    .sem-title { font-size: 19px; font-weight: 900; line-height: 1.15; }
+    .sem-sub { font-size: 12px; opacity: 0.92; margin-top: 4px; }
+    .checks-grid { display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2); flex-direction: column; gap: 6px; }
+    .checks-grid.show { display: flex; }
+    .check-item { display: flex; justify-content: space-between; background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+    .check-item.fail { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.5); font-weight: 700; }
+    .btn-primary { width: 100%; margin-top: 14px; background: #2563eb; color: #fff; border: none; padding: 15px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .doc-card { background: #ffffff; color: #0f172a; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+    .doc-header { background: #f1f5f9; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .doc-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+    .step-num { width: 24px; height: 24px; background: #dbeafe; color: #1d4ed8; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .doc-status { font-size: 11px; font-weight: 700; color: #64748b; }
+    .doc-status.ok { color: #059669; }
+    .doc-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .upload-box { border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; overflow: hidden; }
+    .upload-box img { width: 100%; height: 100%; object-fit: contain; background: #0f172a; display: none; }
+    .upload-text { padding: 12px; }
+    .upload-text strong { display: block; font-size: 14px; color: #1e293b; margin-bottom: 2px; }
+    .upload-text span { font-size: 11px; color: #64748b; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px; }
+    .field input { width: 100%; padding: 11px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; font-weight: 700; color: #0f172a; background: #f8fafc; }
+    .field input:focus { outline: none; border-color: #2563eb; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand-icon">🛡️</div>
+      <div class="brand">
+        <h1>GATE CONTROL</h1>
+        <p>Validación Ticket vs. Pedimento</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input id="apiKey" type="password" placeholder="Gemini API Key..." />
+      <button onclick="cargarDemo(1)" class="btn-sm g">Demo Verde</button>
+      <button onclick="cargarDemo(2)" class="btn-sm r">Demo Rojo</button>
+      <button onclick="limpiarTodo()" class="btn-sm">Limpiar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="semaforoCard" class="semaforo">
+      <div class="sem-row">
+        <div id="semaforoLuz" class="luz">⏱</div>
+        <div>
+          <span id="semaforoBadge" class="badge">EN ESPERA</span>
+          <h2 id="semaforoTitulo" class="sem-title">SUBA AMBOS DOCUMENTOS</h2>
+          <p id="semaforoSubtitulo" class="sem-sub">Tome foto al Ticket y al Pedimento para validar salida.</p>
+        </div>
+      </div>
+      <div id="listaResultados" class="checks-grid"></div>
+      <button id="btnProcesarIA" onclick="extraerConIA()" class="btn-primary">📷 EXTRAER Y VALIDAR FOTOS</button>
+    </section>
+
+    <div class="doc-card">
+      <div class="doc-header">
+        <div class="doc-title"><span class="step-num">1</span> Ticket de Báscula</div>
+        <span id="statusImgTicket" class="doc-status">Sin foto</span>
+      </div>
+      <div class="doc-body">
+        <label for="fileTicket" class="upload-box">
+          <img id="previewTicket" />
+          <div id="placeholderTicket" class="upload-text">
+            <strong>📸 Tocar para tomar foto del Ticket</strong>
+            <span>O seleccionar imagen de galería</span>
+          </div>
+          <input id="fileTicket" type="file" accept="image/*" capture="environment" hidden onchange="previsualizarImagen(this, 'previewTicket', 'placeholderTicket', 'statusImgTicket')" />
+        </label>
+        <div class="fields">
+          <div class="field"><label>Pedimento</label><input id="t_ped" oninput="validarTodo()" type="text" placeholder="3655-6000590" /></div>
+          <div class="field"><label>Placa / Unidad</label><input id="t_placa" oninput="validarTodo()" type="text" placeholder="SN 58731" /></div>
+          <div class="field"><label>Copia Simple</label><input id="t_copia" oninput="validarTodo()" type="text" placeholder="0891" /></div>
+          <div class="field"><label>Tonelaje (Kg)</label><input id="t_peso" oninput="validarTodo()" type="text" placeholder="34,630.00" /></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="doc-card">
+      <div class="doc-header">
+        <div class="doc-title"><span class="step-num">2</span> Anexo de Pedimento</div>
+        <span id="statusImgPed" class="doc-status">Sin foto</span>
+      </div>
+      <div class="doc-body">
+        <label for="filePedimento" class="upload-box">
+          <img id="previewPedimento" />
+          <div id="placeholderPedimento" class="upload-text">
+            <strong>📄 Tocar para tomar foto del Pedimento</strong>
+            <span>Enfoque datos y código de barras</span>
+          </div>
+          <input id="filePedimento" type="file" accept="image/*" capture="environment" hidden onchange="previsualizarImagen(this, 'previewPedimento', 'placeholderPedimento', 'statusImgPed')" />
+        </label>
+        <div class="fields">
+          <div class="field"><label>Núm. Pedimento</label><input id="p_ped" oninput="validarTodo()" type="text" placeholder="26 43 3655 6000590" /></div>
+          <div class="field"><label>Placas Número</label><input id="p_placa" oninput="validarTodo()" type="text" placeholder="SN58731" /></div>
+          <div class="field"><label>Copia Simple</label><input id="p_copia" oninput="validarTodo()" type="text" placeholder="891 de 1500" /></div>
+          <div class="field"><label>Cantidad (Kg)</label><input id="p_peso" oninput="validarTodo()" type="text" placeholder="34630.0000" /></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    const apiInput = document.getElementById('apiKey');
+    if (localStorage.getItem('gemini_key')) apiInput.value = localStorage.getItem('gemini_key');
+    apiInput.addEventListener('change', () => localStorage.setItem('gemini_key', apiInput.value.trim()));
+
+    let base64Ticket = null, mimeTicket = null, base64Pedimento = null, mimePedimento = null;
+
+    function previsualizarImagen(input, imgId, placeholderId, statusId) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById(imgId);
+        img.src = e.target.result;
+        img.style.display = 'block';
+        document.getElementById(placeholderId).style.display = 'none';
+        const st = document.getElementById(statusId);
+        st.textContent = '✔ Foto lista';
+        st.classList.add('ok');
+        const base64Data = e.target.result.split(',')[1];
+        if (imgId === 'previewTicket') { base64Ticket = base64Data; mimeTicket = file.type; }
+        else { base64Pedimento = base64Data; mimePedimento = file.type; }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function extraerConIA() {
+      const key = apiInput.value.trim();
+      if (!key) { alert('Pega tu Gemini API Key arriba para leer las fotos o usa Demo Verde / Demo Rojo.'); apiInput.focus(); return; }
+      if (!base64Ticket || !base64Pedimento) { alert('Toma o sube ambas fotos (Ticket y Pedimento) primero.'); return; }
+
+      const btn = document.getElementById('btnProcesarIA');
+      btn.disabled = true;
+      btn.textContent = '⏳ ANALIZANDO DOCUMENTOS...';
+
+      const prompt = `Eres un OCR aduanal. Extrae datos de Imagen 1 (Ticket Báscula) e Imagen 2 (Anexo Pedimento, leyendo también código de barras/QR si existe). Respeta exactamente letras O vs ceros 0. Devuelve SOLO JSON válido:
+      {"ticket":{"pedimento":"","placa":"","copia_simple":"","peso_neto":""},"pedimento":{"pedimento":"","placa":"","copia_simple":"","cantidad_mercancia":""}}`;
+
+      try {
+        const res = await fetch(`https://googleapis.com{key}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeTicket, data: base64Ticket } },
+              { inline_data: { mime_type: mimePedimento, data: base64Pedimento } }
+            ]}],
+            generationConfig: { response_mime_type: "application/json", temperature: 0 }
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        const r = JSON.parse(data.candidates[0].content.parts[0].text);
+
+        document.getElementById('t_ped').value = r.ticket.pedimento || '';
+        document.getElementById('t_placa').value = r.ticket.placa || '';
+        document.getElementById('t_copia').value = r.ticket.copia_simple || '';
+        document.getElementById('t_peso').value = r.ticket.peso_neto || '';
+
+        document.getElementById('p_ped').value = r.pedimento.pedimento || '';
+        document.getElementById('p_placa').value = r.pedimento.placa || '';
+        document.getElementById('p_copia').value = r.pedimento.copia_simple || '';
+        document.getElementById('p_peso').value = r.pedimento.cantidad_mercancia || '';
+        validarTodo();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📷 EXTRAER Y VALIDAR FOTOS';
+      }
+    }
+
+    function validarTodo() {
+      const rawTPed = document.getElementById('t_ped').value, rawPPed = document.getElementById('p_ped').value;
+      const rawTPlaca = document.getElementById('t_placa').value, rawPPlaca = document.getElementById('p_placa').value;
+      const rawTCopia = document.getElementById('t_copia').value, rawPCopia = document.getElementById('p_copia').value;
+      const rawTPeso = document.getElementById('t_peso').value, rawPPeso = document.getElementById('p_peso').value;
+
+      if (!rawTPed && !rawPPed && !rawTPlaca && !rawPPlaca && !rawTCopia && !rawPCopia && !rawTPeso && !rawPPeso) { resetSemaforo(); return; }
+
+      const pedT = rawTPed.replace(/\D/g, '').slice(-11), pedP = rawPPed.replace(/\D/g, '').slice(-11);
+      const placaT = rawTPlaca.replace(/[^A-Z0-9]/gi, '').toUpperCase(), placaP = rawPPlaca.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+      const copiaT = parseInt((rawTCopia.match(/\d+/) || [NaN])[0], 10), copiaP = parseInt((rawPCopia.match(/\d+/) || [NaN])[0], 10);
+      const pesoT = parseFloat(rawTPeso.replace(/,/g, '').replace(/[^\d.]/g, '')), pesoP = parseFloat(rawPPeso.replace(/,/g, '').replace(/[^\d.]/g, ''));
+
+      const checks = [
+        { nombre: 'Pedimento', ok: pedT.length >= 7 && pedT === pedP, detalle: `${pedT || '—'} vs ${pedP || '—'}` },
+        { nombre: 'Placa', ok: placaT.length > 0 && placaT === placaP, detalle: `${placaT || '—'} vs ${placaP || '—'}` },
+        { nombre: 'Copia Simple', ok: !isNaN(copiaT) && copiaT === copiaP, detalle: `#${isNaN(copiaT) ? '—' : copiaT} vs #${isNaN(copiaP) ? '—' : copiaP}` },
+        { nombre: 'Tonelaje', ok: !isNaN(pesoT) && !isNaN(pesoP) && pesoT === pesoP, detalle: `${isNaN(pesoT) ? '—' : pesoT} vs ${isNaN(pesoP) ? '—' : pesoP}` }
+      ];
+
+      const todoCorrecto = checks.every(c => c.ok);
+      const card = document.getElementById('semaforoCard'), luz = document.getElementById('semaforoLuz');
+      const badge = document.getElementById('semaforoBadge'), titulo = document.getElementById('semaforoTitulo');
+      const subtitulo = document.getElementById('semaforoSubtitulo'), lista = document.getElementById('listaResultados');
+
+      lista.classList.add('show');
+      lista.innerHTML = checks.map(c => `
+        <div class="check-item ${c.ok ? '' : 'fail'}">
+          <span>${c.ok ? '✅' : '❌'} ${c.nombre}</span>
+          <span>${c.detalle}</span>
+        </div>`).join('');
+
+      if (todoCorrecto) {
+        card.className = 'semaforo verde';
+        luz.textContent = '✔';
+        badge.textContent = '4/4 COINCIDENCIAS';
+        titulo.textContent = 'VERDE — LIBERAR';
+        subtitulo.textContent = 'Documentación verificada. Salida autorizada.';
+      } else {
+        card.className = 'semaforo rojo';
+        luz.textContent = '✖';
+        badge.textContent = 'DISCREPANCIA DETECTADA';
+        titulo.textContent = 'ROJO — DETENER';
+        subtitulo.textContent = 'Los datos no coinciden. No permitir salida.';
+      }
+    }
+
+    function resetSemaforo() {
+      document.getElementById('semaforoCard').className = 'semaforo';
+      document.getElementById('semaforoLuz').textContent = '⏱';
+      document.getElementById('semaforoBadge').textContent = 'EN ESPERA';
+      document.getElementById('semaforoTitulo').textContent = 'SUBA AMBOS DOCUMENTOS';
+      document.getElementById('semaforoSubtitulo').textContent = 'Tome foto al Ticket y al Pedimento para validar salida.';
+      document.getElementById('listaResultados').classList.remove('show');
+    }
+
+    function cargarDemo(tipo) {
+      if (tipo === 1) {
+        document.getElementById('t_ped').value = '3655-6000590'; document.getElementById('t_placa').value = 'SN 58731';
+        document.getElementById('t_copia').value = '0891'; document.getElementById('t_peso').value = '34,630.00 Kg.';
+        document.getElementById('p_ped').value = '26 43 3655 6000590'; document.getElementById('p_placa').value = 'SN58731';
+        document.getElementById('p_copia').value = '891 de 1500'; document.getElementById('p_peso').value = '34630.0000';
+      } else {
+        document.getElementById('t_ped').value = '3200-6007441'; document.getElementById('t_placa').value = 'SOXX521112';
+        document.getElementById('t_copia').value = '0211'; document.getElementById('t_peso').value = '89,940.00 Kg.';
+        document.getElementById('p_ped').value = '26 43 3200 6007441'; document.getElementById('p_placa').value = 'S0XX521112';
+        document.getElementById('p_copia').value = 'Consecutivo 0211'; document.getElementById('p_peso').value = '89940';
+      }
+      validarTodo();
+    }
+
+    function limpiarTodo() {
+      ['t_ped', 't_placa', 't_copia', 't_peso', 'p_ped', 'p_placa', 'p_copia', 'p_peso'].forEach(id => document.getElementById(id).value = '');
+      base64Ticket = null; base64Pedimento = null;
+      document.getElementById('fileTicket').value = ''; document.getElementById('filePedimento').value = '';
+      document.getElementById('previewTicket').style.display = 'none'; document.getElementById('placeholderTicket').style.display = 'block';
+      document.getElementById('previewPedimento').style.display = 'none'; document.getElementById('placeholderPedimento').style.display = 'block';
+      document.getElementById('statusImgTicket').textContent = 'Sin foto'; document.getElementById('statusImgTicket').classList.remove('ok');
+      document.getElementById('statusImgPed').textContent = 'Sin foto'; document.getElementById('statusImgPed').classList.remove('ok');
+      resetSemaforo();
+    }
+  </script>
+</body>
+</html>
