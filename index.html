@@ -101,7 +101,7 @@
         <div>
           <span id="semaforoBadge" class="status-pill">EN ESPERA</span>
           <h2 id="semaforoTitulo" class="sem-title">CAPTURE TICKET Y PEDIMENTO</h2>
-          <p id="semaforoDesc" class="sem-desc">Enfoque el Ticket y el recuadro de Código/Placas del Pedimento.</p>
+          <p id="semaforoDesc" class="sem-desc">Tome foto de frente al Ticket y al recuadro de Código/Placas del Pedimento.</p>
         </div>
       </div>
       <div id="listaResultados" class="argumentos-box"></div>
@@ -192,28 +192,16 @@
     }
     window.addEventListener('DOMContentLoaded', inicializarMotorTurbo);
 
-    function crearCanvasNormalizado(img, rotarGrados) {
+    function crearCanvasNormalizado(img) {
       const canvas = document.createElement('canvas');
       const MAX_DIM = 1050;
-      let w = img.width;
-      let h = img.height;
-      const scale = Math.max(w, h) > MAX_DIM ? MAX_DIM / Math.max(w, h) : 1;
-      w = Math.round(w * scale);
-      h = Math.round(h * scale);
-
-      if (rotarGrados === 90 || rotarGrados === -90) {
-        canvas.width = h;
-        canvas.height = w;
-      } else {
-        canvas.width = w;
-        canvas.height = h;
-      }
+      const scale = Math.max(img.width, img.height) > MAX_DIM ? MAX_DIM / Math.max(img.width, img.height) : 1;
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
 
       const ctx = canvas.getContext('2d');
       ctx.filter = 'grayscale(100%) contrast(140%)';
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate((rotarGrados * Math.PI) / 180);
-      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return canvas;
     }
 
@@ -222,7 +210,7 @@
       if (!file) return;
 
       const statusEl = document.getElementById(tipo === 'ticket' ? 'statusTicket' : 'statusPedimento');
-      statusEl.textContent = '⚡ Analizando sección...';
+      statusEl.textContent = '⚡ Analizando...';
       statusEl.className = 'doc-status busy';
 
       const reader = new FileReader();
@@ -230,50 +218,28 @@
         const img = new Image();
         img.onload = async function() {
           try {
-            // Si es la sección del pedimento y el celular tomó la foto vertical (girada 90°), enderezarla
-            const necesitaRotar = (tipo === 'pedimento' && img.height > img.width * 1.15);
-            const canvasOpt = crearCanvasNormalizado(img, necesitaRotar ? 90 : 0);
+            const canvasOpt = crearCanvasNormalizado(img);
             const optDataUrl = canvasOpt.toDataURL('image/jpeg', 0.85);
 
-            // 1. Intentar leer código PDF417 (tanto en imagen original como enderezada)
             let codigoLeido = '';
             if (typeof ZXing !== 'undefined') {
-              const multiReader = new ZXing.BrowserMultiFormatReader();
               try {
+                const multiReader = new ZXing.BrowserMultiFormatReader();
                 const resCode = await multiReader.decodeFromImageElement(img);
                 codigoLeido = resCode.getText();
-              } catch (e1) {
-                if (necesitaRotar) {
-                  try {
-                    const imgRot = new Image();
-                    imgRot.src = optDataUrl;
-                    await new Promise(r => imgRot.onload = r);
-                    const resCode2 = await multiReader.decodeFromImageElement(imgRot);
-                    codigoLeido = resCode2.getText();
-                  } catch (e2) {}
-                }
-              }
+              } catch (e1) {}
             }
 
-            // 2. Leer texto con OCR sobre la imagen ya enderezada
             let textoOCR = '';
             if (typeof Tesseract !== 'undefined') {
               if (!workerListo) await inicializarMotorTurbo();
-              let resOCR = await ocrWorker.recognize(optDataUrl);
+              const resOCR = await ocrWorker.recognize(optDataUrl);
               textoOCR = resOCR.data.text.toUpperCase();
-
-              // Si giró +90° y quedó al revés (no detectó palabras clave), probar -90°
-              if (necesitaRotar && !/PLACA|CONSECUTIVO|CANTIDAD|VEHICULO/.test(textoOCR)) {
-                const canvasNeg = crearCanvasNormalizado(img, -90);
-                resOCR = await ocrWorker.recognize(canvasNeg.toDataURL('image/jpeg', 0.85));
-                textoOCR = resOCR.data.text.toUpperCase();
-              }
             }
 
             let pedVal = '', placaVal = '', copiaVal = '', pesoVal = '';
 
             if (tipo === 'ticket') {
-              // Extracción Ticket TCE
               const mTicket = textoOCR.match(/UNIDAD\s*[:\.\-]?\s*([A-Z0-9]{2,4}\s*[A-Z0-9]{4,7})/);
               if (mTicket) placaVal = mTicket[1].replace(/\s+/g, '');
 
@@ -303,23 +269,18 @@
               setVal('t_copia', copiaVal);
               setVal('t_peso', pesoVal);
             } else {
-              // Extracción específica para la Sección de Código / Placas del Pedimento:
-              // Combina datos del código PDF417 (si se leyó) + texto impreso en esa sección (P. 6007441, Consecutivo 0211, S0XX521112, 89940)
               const fuente = codigoLeido + '\n' + textoOCR;
               const partesCode = codigoLeido ? codigoLeido.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean) : [];
 
-              // 1) Pedimento: 11 dígitos del código o "P. 6007441" en la imagen
               const ped11 = fuente.match(/\b(\d{4})[-\s]?(\d{7})\b/);
               const ped7 = textoOCR.match(/\bP\.?\s*(\d{7})\b/);
               if (ped11) pedVal = `${ped11[1]}-${ped11[2]}`;
               else if (ped7) pedVal = ped7[1];
 
-              // 2) Placa: patrón alfanumérico en tabla de vehículos (ej. S0XX521112 o SN58731), excluyendo "S/N"
               const placaM = textoOCR.match(/(?:VEHICULO|PLACAS?)[^A-Z0-9]{0,25}\b([A-Z][A-Z0-9]{1,3}\d{5,6})\b/)
                           || textoOCR.match(/\b([A-Z][A-Z0-9]{1,3}\d{5,6})\b/);
               if (placaM) placaVal = placaM[1];
 
-              // 3) Consecutivo / Copia Simple: "Consecutivo 0211" en texto o del código PDF417
               const consM = textoOCR.match(/CONSECUTIVO\s*[:\.\-]?\s*0*(\d{1,4})\b/);
               if (consM) {
                 copiaVal = consM[1];
@@ -329,7 +290,6 @@
                 }
               }
 
-              // 4) Cantidad de la Mercancía (Peso): número entero/decimal en tabla (ej. 89940) o del código PDF417
               const cantM = textoOCR.match(/\b(\d{4,6}(?:\.\d{1,4})?)\s*(?:CANTIDAD|MERCANCIA)/)
                          || textoOCR.match(/(?:CANTIDAD|MERCANCIA)[^\d]{0,20}(\d{4,6}(?:\.\d{1,4})?)/);
               if (cantM && (!ped7 || cantM[1] !== ped7[1])) {
@@ -474,7 +434,7 @@
         luz.textContent = '🛡️';
         badge.textContent = 'EN ESPERA';
         titulo.textContent = 'CAPTURE TICKET Y PEDIMENTO';
-        desc.textContent = 'Enfoque el Ticket y el recuadro de Código/Placas del Pedimento.';
+        desc.textContent = 'Tome foto de frente al Ticket y al recuadro de Código/Placas del Pedimento.';
         lista.classList.remove('show');
         return;
       }
@@ -496,7 +456,7 @@
         badge.textContent = '1 DE 2 LISTO';
         if (ticketCompleto && !pedimentoCompleto) {
           titulo.textContent = 'TICKET OK · CAPTURE PEDIMENTO';
-          desc.textContent = 'Enfoque ahora el recuadro de Código y Placas del Pedimento.';
+          desc.textContent = 'Enfoque de frente el recuadro de Código y Placas del Pedimento.';
         } else {
           titulo.textContent = 'PEDIMENTO OK · CAPTURE TICKET';
           desc.textContent = 'Tome ahora la foto del Ticket de Báscula.';
@@ -515,7 +475,6 @@
       const rawPCopia = document.getElementById('p_copia').value.trim();
       const rawPPeso = document.getElementById('p_peso').value.trim();
 
-      // Comparar últimos 7 dígitos del pedimento (soporta 3200-6007441 vs P. 6007441)
       const pedT = rawTPed.replace(/\D/g, '').slice(-7);
       const pedP = rawPPed.replace(/\D/g, '').slice(-7);
       const placaT = rawTPlaca.replace(/[^A-Z0-9]/gi, '');
