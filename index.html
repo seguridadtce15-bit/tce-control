@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Gate Control | Escáner Instantáneo</title>
+  <title>Gate Control | Lector PDF417</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; padding-bottom: 40px; }
     header { background: #020617; padding: 14px 16px; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 50; }
-    .header-top { display: flex; align-items: center; justify-content: space-between; }
-    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .header-top { display: flex; align-items: center; gap: 10px; }
     .brand-icon { width: 36px; height: 36px; background: #2563eb; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
     .brand h1 { font-size: 15px; font-weight: 800; }
     .brand p { font-size: 11px; color: #94a3b8; }
@@ -34,17 +33,19 @@
     .check-item.fail { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.5); font-weight: 700; }
     .scanner-box { display: none; background: #000; border-radius: 16px; overflow: hidden; border: 2px solid #3b82f6; position: relative; }
     .scanner-box.active { display: block; }
-    video { width: 100%; height: 240px; object-fit: cover; display: block; }
-    .scan-line { position: absolute; top: 50%; left: 10%; right: 10%; height: 2px; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    video { width: 100%; height: 230px; object-fit: cover; display: block; }
+    .scan-guide { position: absolute; top: 38%; left: 8%; right: 8%; height: 26%; border: 2px solid #34d399; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); }
     .scan-header { background: #1d4ed8; color: #fff; padding: 10px 14px; font-size: 13px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
     .btn-close-cam { background: rgba(0,0,0,0.4); border: none; color: #fff; padding: 4px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
     .doc-card { background: #ffffff; color: #0f172a; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
-    .doc-header { background: #f1f5f9; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .doc-header { background: #f1f5f9; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .doc-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
     .step-num { width: 24px; height: 24px; background: #dbeafe; color: #1d4ed8; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
-    .btn-scan { background: #2563eb; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .btn-group { display: flex; gap: 6px; }
+    .btn-scan { background: #2563eb; color: #fff; border: none; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .btn-img { background: #475569; color: #fff; border: none; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
     .doc-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .raw-code { font-size: 11px; font-family: monospace; background: #f1f5f9; color: #334155; padding: 6px 8px; border-radius: 6px; word-break: break-all; display: none; }
+    .raw-code { font-size: 11px; font-family: monospace; background: #f1f5f9; color: #334155; padding: 8px; border-radius: 6px; word-break: break-all; display: none; border-left: 3px solid #2563eb; }
     .raw-code.show { display: block; }
     .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .field label { display: block; font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 3px; }
@@ -55,17 +56,15 @@
 <body>
   <header>
     <div class="header-top">
-      <div class="brand-wrap">
-        <div class="brand-icon">⚡</div>
-        <div class="brand">
-          <h1>GATE CONTROL · CÓDIGOS</h1>
-          <p>Escaneo Instantáneo Ticket vs. Pedimento</p>
-        </div>
+      <div class="brand-icon">📊</div>
+      <div class="brand">
+        <h1>GATE CONTROL · PDF417</h1>
+        <p>Cotejo de Códigos Ticket vs. Pedimento</p>
       </div>
     </div>
     <div class="toolbar">
-      <button onclick="cargarDemo(1)" class="btn-sm g">Demo Verde</button>
-      <button onclick="cargarDemo(2)" class="btn-sm r">Demo Rojo</button>
+      <button onclick="cargarDemo(1)" class="btn-sm g">Ejemplo 1 (Verde)</button>
+      <button onclick="cargarDemo(2)" class="btn-sm r">Ejemplo 2 (Rojo)</button>
       <button onclick="limpiarTodo()" class="btn-sm">Limpiar</button>
     </div>
   </header>
@@ -75,9 +74,9 @@
       <div class="sem-row">
         <div id="semaforoLuz" class="luz">⏱</div>
         <div>
-          <span id="semaforoBadge" class="badge">LISTO PARA ESCANEAR</span>
+          <span id="semaforoBadge" class="badge">EN ESPERA</span>
           <h2 id="semaforoTitulo" class="sem-title">ESCANEE AMBOS CÓDIGOS</h2>
-          <p id="semaforoSubtitulo" class="sem-sub">Toque "Escanear" en cada documento para validar al instante.</p>
+          <p id="semaforoSubtitulo" class="sem-sub">Enfoque el código PDF417 del Ticket y del Pedimento.</p>
         </div>
       </div>
       <div id="listaResultados" class="checks-grid"></div>
@@ -85,17 +84,20 @@
 
     <div id="scannerBox" class="scanner-box">
       <div class="scan-header">
-        <span id="scanTargetLabel">Apunte al código de barras / QR...</span>
+        <span id="scanTargetLabel">Apunte al código PDF417...</span>
         <button onclick="detenerCamara()" class="btn-close-cam">✖ Cerrar</button>
       </div>
       <video id="videoCam" playsinline autoplay muted></video>
-      <div class="scan-line"></div>
+      <div class="scan-guide"></div>
     </div>
 
     <div class="doc-card">
       <div class="doc-header">
-        <div class="doc-title"><span class="step-num">1</span> Código Ticket TCE</div>
-        <button onclick="iniciarEscaneo('ticket')" class="btn-scan">📷 Escanear Ticket</button>
+        <div class="doc-title"><span class="step-num">1</span> Ticket TCE</div>
+        <div class="btn-group">
+          <button onclick="iniciarEscaneo('ticket')" class="btn-scan">📷 Cámara</button>
+          <label class="btn-img">🖼 Foto<input type="file" accept="image/*" hidden onchange="leerDesdeFoto(this, 'ticket')" /></label>
+        </div>
       </div>
       <div class="doc-body">
         <div id="rawTicket" class="raw-code"></div>
@@ -110,8 +112,11 @@
 
     <div class="doc-card">
       <div class="doc-header">
-        <div class="doc-title"><span class="step-num">2</span> Código Pedimento</div>
-        <button onclick="iniciarEscaneo('pedimento')" class="btn-scan">📷 Escanear Pedimento</button>
+        <div class="doc-title"><span class="step-num">2</span> Anexo Pedimento</div>
+        <div class="btn-group">
+          <button onclick="iniciarEscaneo('pedimento')" class="btn-scan">📷 Cámara</button>
+          <label class="btn-img">🖼 Foto<input type="file" accept="image/*" hidden onchange="leerDesdeFoto(this, 'pedimento')" /></label>
+        </div>
       </div>
       <div class="doc-body">
         <div id="rawPedimento" class="raw-code"></div>
@@ -124,102 +129,120 @@
       </div>
     </div>
   </main>
+  <script src="./zxing.min.js"></script>
   <script>
-    let streamCam = null;
-    let scanInterval = null;
-    let destinoActual = null;
+    let codeReader = null;
 
     async function iniciarEscaneo(destino) {
-      if (!('BarcodeDetector' in window)) {
-        alert('Tu navegador no soporta el escáner nativo. Ábrelo en Google Chrome o Edge.');
+      if (typeof ZXing === 'undefined') {
+        alert('Aún no se detecta zxing.min.js en tu carpeta de GitHub. Súbelo y recarga.');
         return;
       }
 
-      destinoActual = destino;
+      detenerCamara();
       document.getElementById('scanTargetLabel').textContent =
-        destino === 'ticket' ? '📷 Escaneando código del TICKET...' : '📷 Escaneando código del PEDIMENTO...';
+        destino === 'ticket' ? '📷 Enfoque código PDF417 del TICKET' : '📷 Enfoque código PDF417 del PEDIMENTO';
 
       const box = document.getElementById('scannerBox');
-      const video = document.getElementById('videoCam');
       box.classList.add('active');
       box.scrollIntoView({ behavior: 'smooth' });
 
       try {
-        streamCam = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
-        });
-        video.srcObject = streamCam;
-
-        const detector = new BarcodeDetector({
-          formats: ['qr_code', 'pdf417', 'code_128', 'code_39', 'data_matrix', 'ean_13', 'itf']
-        });
-
-        scanInterval = setInterval(async () => {
-          if (video.readyState === video.HAVE_ENOUGH_DATA) {
-            try {
-              const barcodes = await detector.detect(video);
-              if (barcodes.length > 0) {
-                const codigoLeido = barcodes[0].rawValue;
-                detenerCamara();
-                procesarCodigoLeido(destinoActual, codigoLeido);
-              }
-            } catch (e) {}
+        codeReader = new ZXing.BrowserMultiFormatReader();
+        await codeReader.decodeFromConstraints(
+          { video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } },
+          'videoCam',
+          (result, err) => {
+            if (result) {
+              const texto = result.getText();
+              detenerCamara();
+              procesarCodigo(destino, texto);
+            }
           }
-        }, 180);
-      } catch (err) {
-        alert('No se pudo abrir la cámara: ' + err.message);
+        );
+      } catch (e) {
+        alert('Error al abrir cámara: ' + e.message);
         detenerCamara();
       }
     }
 
     function detenerCamara() {
-      if (scanInterval) clearInterval(scanInterval);
-      if (streamCam) streamCam.getTracks().forEach(t => t.stop());
+      if (codeReader) {
+        codeReader.reset();
+        codeReader = null;
+      }
       document.getElementById('scannerBox').classList.remove('active');
     }
 
-    function procesarCodigoLeido(tipo, texto) {
+    async function leerDesdeFoto(input, destino) {
+      const file = input.files[0];
+      if (!file) return;
+      if (typeof ZXing === 'undefined') {
+        alert('Falta subir zxing.min.js a tu repositorio.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          try {
+            const multiReader = new ZXing.BrowserMultiFormatReader();
+            const result = await multiReader.decodeFromImageElement(img);
+            procesarCodigo(destino, result.getText());
+          } catch (err) {
+            alert('No se pudo leer el código en la foto. Toma una foto más cercana y enfocada solo al recuadro de barras.');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function procesarCodigo(tipo, texto) {
       if (navigator.vibrate) navigator.vibrate(120);
       const clean = texto.trim();
 
       if (tipo === 'ticket') {
         const rawEl = document.getElementById('rawTicket');
-        rawEl.textContent = 'Leído: ' + clean;
+        rawEl.textContent = 'PDF417 Ticket: ' + clean;
         rawEl.classList.add('show');
 
+        // Separar por pipes, tabuladores, comas o saltos de línea
+        const partes = clean.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
         const ped = (clean.match(/\b(\d{4})[-\s]?(\d{7})\b/) || [''])[0];
         const placa = (clean.match(/\b([A-Z]{2,4}[-\s]?\d{5,6})\b/i) || [''])[0];
-        const partes = clean.split(/[|\n\r;]+/).map(s => s.trim()).filter(Boolean);
 
         if (ped) document.getElementById('t_ped').value = ped;
         if (placa) document.getElementById('t_placa').value = placa;
-        if (partes.length >= 4) {
-          document.getElementById('t_ped').value = partes[0] || ped;
-          document.getElementById('t_placa').value = partes[1] || placa;
-          document.getElementById('t_copia').value = partes[2] || '';
-          document.getElementById('t_peso').value = partes[3] || '';
-        }
+
+        // Buscar peso con decimales o entero y copia simple en las partes
+        partes.forEach(p => {
+          if (/^\d{1,3}(?:,\d{3})*\.\d{2}$/.test(p) && parseFloat(p.replace(/,/g, '')) > 500) {
+            document.getElementById('t_peso').value = p;
+          } else if (/^0\d{3}$/.test(p)) {
+            document.getElementById('t_copia').value = p;
+          }
+        });
       } else {
         const rawEl = document.getElementById('rawPedimento');
-        rawEl.textContent = 'Leído: ' + clean;
+        rawEl.textContent = 'PDF417 Pedimento: ' + clean;
         rawEl.classList.add('show');
 
-        const partes = clean.split(/[|\n\r]+/).map(s => s.trim()).filter(Boolean);
-        const pedMatch = clean.match(/\b(\d{2}\s*\d{2}\s*\d{4}\s*\d{7})\b/) || clean.match(/\b(\d{4}[-\s]?\d{7})\b/);
-        if (pedMatch) document.getElementById('p_ped').value = pedMatch[0];
+        const partes = clean.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
+        const ped = (clean.match(/\b(\d{2}\s*\d{2}\s*\d{4}\s*\d{7})\b/) || clean.match(/\b(\d{4}[-\s]?\d{7})\b/) || [''])[0];
+        const placa = (clean.match(/\b([A-Z][A-Z0-9]{1,3}\d{5,6})\b/i) || [''])[0];
 
-        const placaMatch = clean.match(/\b([A-Z][A-Z0-9]{1,3}\d{5,6})\b/i);
-        if (placaMatch) document.getElementById('p_placa').value = placaMatch[0].toUpperCase();
+        if (ped) document.getElementById('p_ped').value = ped;
+        if (placa) document.getElementById('p_placa').value = placa.toUpperCase();
 
-        const copiaMatch = clean.match(/\b0*(\d{1,4})\s*(?:\/|DE)\s*\d{1,4}\b/i) || partes.find(p => /^\d{1,4}$/.test(p));
-        if (copiaMatch) {
-          document.getElementById('p_copia').value = Array.isArray(copiaMatch) ? copiaMatch[1] : copiaMatch;
-        }
-
-        const pesoMatch = clean.match(/\b(\d{4,6}\.\d{2,4})\b/) || partes.find(p => /^\d{4,6}(?:\.\d+)?$/.test(p) && parseFloat(p) > 500 && parseFloat(p) < 200000);
-        if (pesoMatch) {
-          document.getElementById('p_peso').value = Array.isArray(pesoMatch) ? pesoMatch[1] : pesoMatch;
-        }
+        partes.forEach(p => {
+          if (/^\d{4,6}(?:\.\d{1,4})?$/.test(p) && parseFloat(p) > 500 && parseFloat(p) < 200000) {
+            document.getElementById('p_peso').value = p;
+          } else if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 5000) {
+            if (!document.getElementById('p_copia').value) document.getElementById('p_copia').value = p;
+          }
+        });
       }
       validarTodo();
     }
@@ -276,9 +299,9 @@
     function resetSemaforo() {
       document.getElementById('semaforoCard').className = 'semaforo';
       document.getElementById('semaforoLuz').textContent = '⏱';
-      document.getElementById('semaforoBadge').textContent = 'LISTO PARA ESCANEAR';
+      document.getElementById('semaforoBadge').textContent = 'EN ESPERA';
       document.getElementById('semaforoTitulo').textContent = 'ESCANEE AMBOS CÓDIGOS';
-      document.getElementById('semaforoSubtitulo').textContent = 'Toque "Escanear" en cada documento para validar al instante.';
+      document.getElementById('semaforoSubtitulo').textContent = 'Enfoque el código PDF417 del Ticket y del Pedimento.';
       document.getElementById('listaResultados').classList.remove('show');
     }
 
