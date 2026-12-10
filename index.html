@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Gate Control | Lector PDF417</title>
+  <title>Gate Control | Cotejo de Códigos</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; padding-bottom: 40px; }
@@ -33,7 +33,7 @@
     .check-item.fail { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.5); font-weight: 700; }
     .scanner-box { display: none; background: #000; border-radius: 16px; overflow: hidden; border: 2px solid #3b82f6; position: relative; }
     .scanner-box.active { display: block; }
-    video { width: 100%; height: 230px; object-fit: cover; display: block; }
+    video { width: 100%; height: 220px; object-fit: cover; display: block; }
     .scan-guide { position: absolute; top: 38%; left: 8%; right: 8%; height: 26%; border: 2px solid #34d399; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); }
     .scan-header { background: #1d4ed8; color: #fff; padding: 10px 14px; font-size: 13px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
     .btn-close-cam { background: rgba(0,0,0,0.4); border: none; color: #fff; padding: 4px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
@@ -47,9 +47,9 @@
     .doc-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .raw-code { font-size: 11px; font-family: monospace; background: #f1f5f9; color: #334155; padding: 8px; border-radius: 6px; word-break: break-all; display: none; border-left: 3px solid #2563eb; }
     .raw-code.show { display: block; }
-    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .field label { display: block; font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 3px; }
-    .field input { width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 14px; font-weight: 700; color: #0f172a; background: #f8fafc; }
+    .field input { width: 100%; padding: 10px 8px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 13px; font-weight: 700; color: #0f172a; background: #f8fafc; }
     .field input:focus { outline: none; border-color: #2563eb; background: #fff; }
   </style>
 </head>
@@ -58,13 +58,13 @@
     <div class="header-top">
       <div class="brand-icon">📊</div>
       <div class="brand">
-        <h1>GATE CONTROL · PDF417</h1>
-        <p>Cotejo de Códigos Ticket vs. Pedimento</p>
+        <h1>GATE CONTROL · CÓDIGOS</h1>
+        <p>Cotejo PDF417: Pedimento · Copia · Tonelaje</p>
       </div>
     </div>
     <div class="toolbar">
-      <button onclick="cargarDemo(1)" class="btn-sm g">Ejemplo 1 (Verde)</button>
-      <button onclick="cargarDemo(2)" class="btn-sm r">Ejemplo 2 (Rojo)</button>
+      <button onclick="cargarDemo(1)" class="btn-sm g">Demo Verde</button>
+      <button onclick="cargarDemo(2)" class="btn-sm r">Demo Rojo</button>
       <button onclick="limpiarTodo()" class="btn-sm">Limpiar</button>
     </div>
   </header>
@@ -76,7 +76,7 @@
         <div>
           <span id="semaforoBadge" class="badge">EN ESPERA</span>
           <h2 id="semaforoTitulo" class="sem-title">ESCANEE AMBOS CÓDIGOS</h2>
-          <p id="semaforoSubtitulo" class="sem-sub">Enfoque el código PDF417 del Ticket y del Pedimento.</p>
+          <p id="semaforoSubtitulo" class="sem-sub">Coteja Pedimento, Copia Simple y Tonelaje entre códigos.</p>
         </div>
       </div>
       <div id="listaResultados" class="checks-grid"></div>
@@ -84,16 +84,17 @@
 
     <div id="scannerBox" class="scanner-box">
       <div class="scan-header">
-        <span id="scanTargetLabel">Apunte al código PDF417...</span>
+        <span id="scanTargetLabel">Apunte al código de barras...</span>
         <button onclick="detenerCamara()" class="btn-close-cam">✖ Cerrar</button>
       </div>
       <video id="videoCam" playsinline autoplay muted></video>
       <div class="scan-guide"></div>
     </div>
 
+    <!-- 1. CÓDIGO TICKET TCE -->
     <div class="doc-card">
       <div class="doc-header">
-        <div class="doc-title"><span class="step-num">1</span> Ticket TCE</div>
+        <div class="doc-title"><span class="step-num">1</span> Código Ticket TCE</div>
         <div class="btn-group">
           <button onclick="iniciarEscaneo('ticket')" class="btn-scan">📷 Cámara</button>
           <label class="btn-img">🖼 Foto<input type="file" accept="image/*" hidden onchange="leerDesdeFoto(this, 'ticket')" /></label>
@@ -103,16 +104,16 @@
         <div id="rawTicket" class="raw-code"></div>
         <div class="fields">
           <div class="field"><label>Pedimento</label><input id="t_ped" oninput="validarTodo()" type="text" placeholder="3655-6000590" /></div>
-          <div class="field"><label>Placa / Unidad</label><input id="t_placa" oninput="validarTodo()" type="text" placeholder="SN 58731" /></div>
           <div class="field"><label>Copia Simple</label><input id="t_copia" oninput="validarTodo()" type="text" placeholder="0891" /></div>
           <div class="field"><label>Tonelaje (Kg)</label><input id="t_peso" oninput="validarTodo()" type="text" placeholder="34,630.00" /></div>
         </div>
       </div>
     </div>
 
+    <!-- 2. CÓDIGO ANEXO PEDIMENTO -->
     <div class="doc-card">
       <div class="doc-header">
-        <div class="doc-title"><span class="step-num">2</span> Anexo Pedimento</div>
+        <div class="doc-title"><span class="step-num">2</span> Código Pedimento</div>
         <div class="btn-group">
           <button onclick="iniciarEscaneo('pedimento')" class="btn-scan">📷 Cámara</button>
           <label class="btn-img">🖼 Foto<input type="file" accept="image/*" hidden onchange="leerDesdeFoto(this, 'pedimento')" /></label>
@@ -121,10 +122,9 @@
       <div class="doc-body">
         <div id="rawPedimento" class="raw-code"></div>
         <div class="fields">
-          <div class="field"><label>Núm. Pedimento</label><input id="p_ped" oninput="validarTodo()" type="text" placeholder="26 43 3655 6000590" /></div>
-          <div class="field"><label>Placas Número</label><input id="p_placa" oninput="validarTodo()" type="text" placeholder="SN58731" /></div>
-          <div class="field"><label>Copia Simple</label><input id="p_copia" oninput="validarTodo()" type="text" placeholder="891 de 1500" /></div>
-          <div class="field"><label>Cantidad (Kg)</label><input id="p_peso" oninput="validarTodo()" type="text" placeholder="34630.0000" /></div>
+          <div class="field"><label>Pedimento</label><input id="p_ped" oninput="validarTodo()" type="text" placeholder="3655-6000590" /></div>
+          <div class="field"><label>Copia Simple</label><input id="p_copia" oninput="validarTodo()" type="text" placeholder="891" /></div>
+          <div class="field"><label>Tonelaje (Kg)</label><input id="p_peso" oninput="validarTodo()" type="text" placeholder="34630.0000" /></div>
         </div>
       </div>
     </div>
@@ -135,13 +135,13 @@
 
     async function iniciarEscaneo(destino) {
       if (typeof ZXing === 'undefined') {
-        alert('Aún no se detecta zxing.min.js en tu carpeta de GitHub. Súbelo y recarga.');
+        alert('No se cargó zxing.min.js. Verifica en GitHub que el archivo se llame exactamente zxing.min.js (sin .js doble) y recarga con Ctrl+F5.');
         return;
       }
 
       detenerCamara();
       document.getElementById('scanTargetLabel').textContent =
-        destino === 'ticket' ? '📷 Enfoque código PDF417 del TICKET' : '📷 Enfoque código PDF417 del PEDIMENTO';
+        destino === 'ticket' ? '📷 Escaneando código del TICKET' : '📷 Escaneando código del PEDIMENTO';
 
       const box = document.getElementById('scannerBox');
       box.classList.add('active');
@@ -174,16 +174,16 @@
       document.getElementById('scannerBox').classList.remove('active');
     }
 
-    async function leerDesdeFoto(input, destino) {
+    function leerDesdeFoto(input, destino) {
       const file = input.files[0];
       if (!file) return;
       if (typeof ZXing === 'undefined') {
-        alert('Falta subir zxing.min.js a tu repositorio.');
+        alert('Falta zxing.min.js en tu carpeta de GitHub.');
         return;
       }
 
       const reader = new FileReader();
-      reader.onload = async function(e) {
+      reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
           try {
@@ -191,7 +191,7 @@
             const result = await multiReader.decodeFromImageElement(img);
             procesarCodigo(destino, result.getText());
           } catch (err) {
-            alert('No se pudo leer el código en la foto. Toma una foto más cercana y enfocada solo al recuadro de barras.');
+            alert('No se detectó el código de barras en la foto. Acerca más la cámara solo al recuadro de barras.');
           }
         };
         img.src = e.target.result;
@@ -202,71 +202,73 @@
     function procesarCodigo(tipo, texto) {
       if (navigator.vibrate) navigator.vibrate(120);
       const clean = texto.trim();
+      const partes = clean.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
+
+      // Extraer los 3 campos comunes de cualquier código PDF417 (Ticket o SAT Anexo 22)
+      const pedMatch = clean.match(/\b(\d{4})[-\s]?(\d{7})\b/);
+      const pedVal = pedMatch ? `${pedMatch[1]}-${pedMatch[2]}` : '';
+
+      // Copia simple: número entero de 1 a 4 dígitos (ej. 0891 o 891)
+      let copiaVal = '';
+      for (const p of partes) {
+        if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 9999) {
+          // Evitar confundir con la patente de 4 dígitos si es igual al inicio del pedimento
+          if (!pedMatch || p !== pedMatch[1]) {
+            copiaVal = p;
+            break;
+          }
+        }
+      }
+
+      // Tonelaje / Peso: número con decimales o entero mayor a 500 kg
+      let pesoVal = '';
+      for (const p of partes) {
+        const numLimpio = p.replace(/,/g, '');
+        if (/^\d{3,6}(?:\.\d{1,4})?$/.test(numLimpio)) {
+          const val = parseFloat(numLimpio);
+          if (val >= 500 && val <= 200000 && (!pedMatch || numLimpio !== pedMatch[1])) {
+            pesoVal = p;
+            break;
+          }
+        }
+      }
 
       if (tipo === 'ticket') {
         const rawEl = document.getElementById('rawTicket');
-        rawEl.textContent = 'PDF417 Ticket: ' + clean;
+        rawEl.textContent = 'Cadena Ticket: ' + clean;
         rawEl.classList.add('show');
-
-        // Separar por pipes, tabuladores, comas o saltos de línea
-        const partes = clean.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
-        const ped = (clean.match(/\b(\d{4})[-\s]?(\d{7})\b/) || [''])[0];
-        const placa = (clean.match(/\b([A-Z]{2,4}[-\s]?\d{5,6})\b/i) || [''])[0];
-
-        if (ped) document.getElementById('t_ped').value = ped;
-        if (placa) document.getElementById('t_placa').value = placa;
-
-        // Buscar peso con decimales o entero y copia simple en las partes
-        partes.forEach(p => {
-          if (/^\d{1,3}(?:,\d{3})*\.\d{2}$/.test(p) && parseFloat(p.replace(/,/g, '')) > 500) {
-            document.getElementById('t_peso').value = p;
-          } else if (/^0\d{3}$/.test(p)) {
-            document.getElementById('t_copia').value = p;
-          }
-        });
+        document.getElementById('t_ped').value = pedVal;
+        document.getElementById('t_copia').value = copiaVal;
+        document.getElementById('t_peso').value = pesoVal;
       } else {
         const rawEl = document.getElementById('rawPedimento');
-        rawEl.textContent = 'PDF417 Pedimento: ' + clean;
+        rawEl.textContent = 'Cadena Pedimento: ' + clean;
         rawEl.classList.add('show');
-
-        const partes = clean.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
-        const ped = (clean.match(/\b(\d{2}\s*\d{2}\s*\d{4}\s*\d{7})\b/) || clean.match(/\b(\d{4}[-\s]?\d{7})\b/) || [''])[0];
-        const placa = (clean.match(/\b([A-Z][A-Z0-9]{1,3}\d{5,6})\b/i) || [''])[0];
-
-        if (ped) document.getElementById('p_ped').value = ped;
-        if (placa) document.getElementById('p_placa').value = placa.toUpperCase();
-
-        partes.forEach(p => {
-          if (/^\d{4,6}(?:\.\d{1,4})?$/.test(p) && parseFloat(p) > 500 && parseFloat(p) < 200000) {
-            document.getElementById('p_peso').value = p;
-          } else if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 5000) {
-            if (!document.getElementById('p_copia').value) document.getElementById('p_copia').value = p;
-          }
-        });
+        document.getElementById('p_ped').value = pedVal;
+        document.getElementById('p_copia').value = copiaVal;
+        document.getElementById('p_peso').value = pesoVal;
       }
+
       validarTodo();
     }
     function validarTodo() {
       const rawTPed = document.getElementById('t_ped').value, rawPPed = document.getElementById('p_ped').value;
-      const rawTPlaca = document.getElementById('t_placa').value, rawPPlaca = document.getElementById('p_placa').value;
       const rawTCopia = document.getElementById('t_copia').value, rawPCopia = document.getElementById('p_copia').value;
       const rawTPeso = document.getElementById('t_peso').value, rawPPeso = document.getElementById('p_peso').value;
 
-      if (!rawTPed && !rawPPed && !rawTPlaca && !rawPPlaca && !rawTCopia && !rawPCopia && !rawTPeso && !rawPPeso) {
+      if (!rawTPed && !rawPPed && !rawTCopia && !rawPCopia && !rawTPeso && !rawPPeso) {
         resetSemaforo();
         return;
       }
 
       const pedT = rawTPed.replace(/\D/g, '').slice(-11), pedP = rawPPed.replace(/\D/g, '').slice(-11);
-      const placaT = rawTPlaca.replace(/[^A-Z0-9]/gi, '').toUpperCase(), placaP = rawPPlaca.replace(/[^A-Z0-9]/gi, '').toUpperCase();
       const copiaT = parseInt((rawTCopia.match(/\d+/) || [NaN])[0], 10), copiaP = parseInt((rawPCopia.match(/\d+/) || [NaN])[0], 10);
       const pesoT = parseFloat(rawTPeso.replace(/,/g, '').replace(/[^\d.]/g, '')), pesoP = parseFloat(rawPPeso.replace(/,/g, '').replace(/[^\d.]/g, ''));
 
       const checks = [
         { nombre: 'Pedimento', ok: pedT.length >= 7 && pedT === pedP, detalle: `${pedT || '—'} vs ${pedP || '—'}` },
-        { nombre: 'Placa', ok: placaT.length > 0 && placaT === placaP, detalle: `${placaT || '—'} vs ${placaP || '—'}` },
         { nombre: 'Copia Simple', ok: !isNaN(copiaT) && copiaT === copiaP, detalle: `#${isNaN(copiaT) ? '—' : copiaT} vs #${isNaN(copiaP) ? '—' : copiaP}` },
-        { nombre: 'Tonelaje', ok: !isNaN(pesoT) && !isNaN(pesoP) && pesoT === pesoP, detalle: `${isNaN(pesoT) ? '—' : pesoT} vs ${isNaN(pesoP) ? '—' : pesoP}` }
+        { nombre: 'Tonelaje (Kg)', ok: !isNaN(pesoT) && !isNaN(pesoP) && pesoT === pesoP, detalle: `${isNaN(pesoT) ? '—' : pesoT} vs ${isNaN(pesoP) ? '—' : pesoP}` }
       ];
 
       const todoCorrecto = checks.every(c => c.ok);
@@ -284,15 +286,15 @@
       if (todoCorrecto) {
         card.className = 'semaforo verde';
         luz.textContent = '✔';
-        badge.textContent = '4/4 COINCIDENCIAS';
+        badge.textContent = '3/3 COINCIDENCIAS EN CÓDIGO';
         titulo.textContent = 'VERDE — LIBERAR';
-        subtitulo.textContent = 'Códigos verificados al 100%. Salida autorizada.';
+        subtitulo.textContent = 'Pedimento, Copia y Tonelaje coinciden al 100%.';
       } else {
         card.className = 'semaforo rojo';
         luz.textContent = '✖';
-        badge.textContent = 'DISCREPANCIA DETECTADA';
+        badge.textContent = 'DISCREPANCIA EN CÓDIGO';
         titulo.textContent = 'ROJO — DETENER';
-        subtitulo.textContent = 'La información no coincide. No permitir salida.';
+        subtitulo.textContent = 'Los datos del código de barras no coinciden.';
       }
     }
 
@@ -301,28 +303,24 @@
       document.getElementById('semaforoLuz').textContent = '⏱';
       document.getElementById('semaforoBadge').textContent = 'EN ESPERA';
       document.getElementById('semaforoTitulo').textContent = 'ESCANEE AMBOS CÓDIGOS';
-      document.getElementById('semaforoSubtitulo').textContent = 'Enfoque el código PDF417 del Ticket y del Pedimento.';
+      document.getElementById('semaforoSubtitulo').textContent = 'Coteja Pedimento, Copia Simple y Tonelaje entre códigos.';
       document.getElementById('listaResultados').classList.remove('show');
     }
 
     function cargarDemo(tipo) {
       if (tipo === 1) {
-        document.getElementById('t_ped').value = '3655-6000590'; document.getElementById('t_placa').value = 'SN 58731';
-        document.getElementById('t_copia').value = '0891'; document.getElementById('t_peso').value = '34,630.00 Kg.';
-        document.getElementById('p_ped').value = '26 43 3655 6000590'; document.getElementById('p_placa').value = 'SN58731';
-        document.getElementById('p_copia').value = '891 de 1500'; document.getElementById('p_peso').value = '34630.0000';
+        document.getElementById('t_ped').value = '3655-6000590'; document.getElementById('t_copia').value = '0891'; document.getElementById('t_peso').value = '34,630.00';
+        document.getElementById('p_ped').value = '3655-6000590'; document.getElementById('p_copia').value = '891'; document.getElementById('p_peso').value = '34630.0000';
       } else {
-        document.getElementById('t_ped').value = '3200-6007441'; document.getElementById('t_placa').value = 'SOXX521112';
-        document.getElementById('t_copia').value = '0211'; document.getElementById('t_peso').value = '89,940.00 Kg.';
-        document.getElementById('p_ped').value = '26 43 3200 6007441'; document.getElementById('p_placa').value = 'S0XX521112';
-        document.getElementById('p_copia').value = 'Consecutivo 0211'; document.getElementById('p_peso').value = '89940';
+        document.getElementById('t_ped').value = '3200-6007441'; document.getElementById('t_copia').value = '0211'; document.getElementById('t_peso').value = '89,940.00';
+        document.getElementById('p_ped').value = '3200-6007441'; document.getElementById('p_copia').value = '0215'; document.getElementById('p_peso').value = '89940';
       }
       validarTodo();
     }
 
     function limpiarTodo() {
       detenerCamara();
-      ['t_ped', 't_placa', 't_copia', 't_peso', 'p_ped', 'p_placa', 'p_copia', 'p_peso'].forEach(id => document.getElementById(id).value = '');
+      ['t_ped', 't_copia', 't_peso', 'p_ped', 'p_copia', 'p_peso'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('rawTicket').classList.remove('show');
       document.getElementById('rawPedimento').classList.remove('show');
       resetSemaforo();
