@@ -101,7 +101,7 @@
         <div>
           <span id="semaforoBadge" class="status-pill">EN ESPERA</span>
           <h2 id="semaforoTitulo" class="sem-title">CAPTURE TICKET Y PEDIMENTO</h2>
-          <p id="semaforoDesc" class="sem-desc">Enfoque el Ticket y la sección de código/placa del Pedimento.</p>
+          <p id="semaforoDesc" class="sem-desc">Enfoque el Ticket y el recuadro de Código/Placas del Pedimento.</p>
         </div>
       </div>
       <div id="listaResultados" class="argumentos-box"></div>
@@ -120,19 +120,19 @@
         <div class="grid-2">
           <div id="box_t_ped" class="input-box">
             <label><span>Pedimento</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="t_ped" oninput="validarTodo()" type="text" placeholder="3655-6000590" />
+            <input id="t_ped" oninput="validarTodo()" type="text" placeholder="3200-6007441" />
           </div>
           <div id="box_t_placa" class="input-box">
             <label><span>Placa / Unidad</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="t_placa" oninput="validarTodo()" type="text" placeholder="SN 58731" />
+            <input id="t_placa" oninput="validarTodo()" type="text" placeholder="SOXX521112" />
           </div>
           <div id="box_t_copia" class="input-box">
             <label><span>Copia Simple</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="t_copia" oninput="validarTodo()" type="text" placeholder="0891" />
+            <input id="t_copia" oninput="validarTodo()" type="text" placeholder="0211" />
           </div>
           <div id="box_t_peso" class="input-box">
             <label><span>Tonelaje (Kg)</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="t_peso" oninput="validarTodo()" type="text" placeholder="34,630.00" />
+            <input id="t_peso" oninput="validarTodo()" type="text" placeholder="89,940.00" />
           </div>
         </div>
       </div>
@@ -140,30 +140,30 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="num-tag">2</span> Anexo Pedimento</div>
+        <div class="card-title"><span class="num-tag">2</span> Sección Código / Placas Pedimento</div>
         <span id="statusPedimento" class="doc-status">Sin lectura</span>
       </div>
       <div class="card-body">
         <label id="btnLabelPed" class="btn-single-scan">
-          <span id="btnTextPed">📄 LEER SECCIÓN PEDIMENTO</span>
+          <span id="btnTextPed">📄 LEER RECUADRO PEDIMENTO</span>
           <input id="filePedimento" type="file" accept="image/*" capture="environment" hidden onchange="procesarDocumentoUnico(this, 'pedimento')" />
         </label>
         <div class="grid-2">
           <div id="box_p_ped" class="input-box">
             <label><span>Pedimento</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="p_ped" oninput="validarTodo()" type="text" placeholder="3655-6000590" />
+            <input id="p_ped" oninput="validarTodo()" type="text" placeholder="6007441" />
           </div>
           <div id="box_p_placa" class="input-box">
             <label><span>Placas Número</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="p_placa" oninput="validarTodo()" type="text" placeholder="SN58731" />
+            <input id="p_placa" oninput="validarTodo()" type="text" placeholder="S0XX521112" />
           </div>
           <div id="box_p_copia" class="input-box">
-            <label><span>Copia Simple</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="p_copia" oninput="validarTodo()" type="text" placeholder="891" />
+            <label><span>Consecutivo</span><span class="missing-tag">⚠️ FALTA</span></label>
+            <input id="p_copia" oninput="validarTodo()" type="text" placeholder="0211" />
           </div>
           <div id="box_p_peso" class="input-box">
             <label><span>Cantidad (Kg)</span><span class="missing-tag">⚠️ FALTA</span></label>
-            <input id="p_peso" oninput="validarTodo()" type="text" placeholder="34630.0000" />
+            <input id="p_peso" oninput="validarTodo()" type="text" placeholder="89940" />
           </div>
         </div>
       </div>
@@ -192,12 +192,37 @@
     }
     window.addEventListener('DOMContentLoaded', inicializarMotorTurbo);
 
+    function crearCanvasNormalizado(img, rotarGrados) {
+      const canvas = document.createElement('canvas');
+      const MAX_DIM = 1050;
+      let w = img.width;
+      let h = img.height;
+      const scale = Math.max(w, h) > MAX_DIM ? MAX_DIM / Math.max(w, h) : 1;
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+
+      if (rotarGrados === 90 || rotarGrados === -90) {
+        canvas.width = h;
+        canvas.height = w;
+      } else {
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.filter = 'grayscale(100%) contrast(140%)';
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rotarGrados * Math.PI) / 180);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      return canvas;
+    }
+
     function procesarDocumentoUnico(input, tipo) {
       const file = input.files[0];
       if (!file) return;
 
       const statusEl = document.getElementById(tipo === 'ticket' ? 'statusTicket' : 'statusPedimento');
-      statusEl.textContent = '⚡ Procesando...';
+      statusEl.textContent = '⚡ Analizando sección...';
       statusEl.className = 'doc-status busy';
 
       const reader = new FileReader();
@@ -205,85 +230,120 @@
         const img = new Image();
         img.onload = async function() {
           try {
+            // Si es la sección del pedimento y el celular tomó la foto vertical (girada 90°), enderezarla
+            const necesitaRotar = (tipo === 'pedimento' && img.height > img.width * 1.15);
+            const canvasOpt = crearCanvasNormalizado(img, necesitaRotar ? 90 : 0);
+            const optDataUrl = canvasOpt.toDataURL('image/jpeg', 0.85);
+
+            // 1. Intentar leer código PDF417 (tanto en imagen original como enderezada)
             let codigoLeido = '';
             if (typeof ZXing !== 'undefined') {
+              const multiReader = new ZXing.BrowserMultiFormatReader();
               try {
-                const multiReader = new ZXing.BrowserMultiFormatReader();
                 const resCode = await multiReader.decodeFromImageElement(img);
                 codigoLeido = resCode.getText();
-              } catch (errCode) {}
+              } catch (e1) {
+                if (necesitaRotar) {
+                  try {
+                    const imgRot = new Image();
+                    imgRot.src = optDataUrl;
+                    await new Promise(r => imgRot.onload = r);
+                    const resCode2 = await multiReader.decodeFromImageElement(imgRot);
+                    codigoLeido = resCode2.getText();
+                  } catch (e2) {}
+                }
+              }
             }
 
-            const canvas = document.createElement('canvas');
-            const srcH = img.height;
-            const MAX_W = 1000;
-            const scale = img.width > MAX_W ? MAX_W / img.width : 1;
-
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(srcH * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.filter = 'grayscale(100%) contrast(140%)';
-            ctx.drawImage(img, 0, 0, img.width, srcH, 0, 0, canvas.width, canvas.height);
-            const optDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-
-            let placaExtraida = '';
+            // 2. Leer texto con OCR sobre la imagen ya enderezada
             let textoOCR = '';
             if (typeof Tesseract !== 'undefined') {
               if (!workerListo) await inicializarMotorTurbo();
-              const resOCR = await ocrWorker.recognize(optDataUrl);
+              let resOCR = await ocrWorker.recognize(optDataUrl);
               textoOCR = resOCR.data.text.toUpperCase();
 
-              if (tipo === 'ticket') {
-                const mTicket = textoOCR.match(/UNIDAD\s*[:\.\-]?\s*([A-Z0-9]{2,4}\s*[A-Z0-9]{4,7})/);
-                if (mTicket) placaExtraida = mTicket[1].replace(/\s+/g, '');
-              } else {
-                const mPed = textoOCR.match(/PLACAS?\s*N[U0O]MER[O0]\s*[:\.\-]?\s*([A-Z0-9]{2,4}\s*[A-Z0-9]{4,7})/);
-                if (mPed) placaExtraida = mPed[1].replace(/\s+/g, '');
+              // Si giró +90° y quedó al revés (no detectó palabras clave), probar -90°
+              if (necesitaRotar && !/PLACA|CONSECUTIVO|CANTIDAD|VEHICULO/.test(textoOCR)) {
+                const canvasNeg = crearCanvasNormalizado(img, -90);
+                resOCR = await ocrWorker.recognize(canvasNeg.toDataURL('image/jpeg', 0.85));
+                textoOCR = resOCR.data.text.toUpperCase();
               }
             }
 
-            const fuenteDatos = codigoLeido || textoOCR;
-            const partes = fuenteDatos.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
-
-            const pedMatch = fuenteDatos.match(/\b(\d{4})[-\s]?(\d{7})\b/);
-            const pedVal = pedMatch ? `${pedMatch[1]}-${pedMatch[2]}` : '';
-
-            let copiaVal = '';
-            if (codigoLeido) {
-              for (const p of partes) {
-                if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 9999) {
-                  if (!pedMatch || p !== pedMatch[1]) { copiaVal = p; break; }
-                }
-              }
-            } else {
-              const cMatch = textoOCR.match(/(?:COPIA|SIMPLE|CONSECUTIVO)[^\d]{0,12}0*(\d{1,4})\b/);
-              if (cMatch) copiaVal = cMatch[1];
-            }
-
-            let pesoVal = '';
-            if (codigoLeido) {
-              for (const p of partes) {
-                const numLimpio = p.replace(/,/g, '');
-                if (/^\d{3,6}(?:\.\d{1,4})?$/.test(numLimpio)) {
-                  const val = parseFloat(numLimpio);
-                  if (val >= 500 && val <= 200000 && (!pedMatch || numLimpio !== pedMatch[1])) { pesoVal = p; break; }
-                }
-              }
-            } else {
-              const wMatch = textoOCR.match(/NETO[^\d]{0,15}(\d{1,3}(?:,\d{3})+(?:\.\d{2})?)/) || textoOCR.match(/CANTIDAD[^\d]{0,20}(\d{4,6}(?:\.\d{1,4})?)/);
-              if (wMatch) pesoVal = wMatch[1];
-            }
+            let pedVal = '', placaVal = '', copiaVal = '', pesoVal = '';
 
             if (tipo === 'ticket') {
+              // Extracción Ticket TCE
+              const mTicket = textoOCR.match(/UNIDAD\s*[:\.\-]?\s*([A-Z0-9]{2,4}\s*[A-Z0-9]{4,7})/);
+              if (mTicket) placaVal = mTicket[1].replace(/\s+/g, '');
+
+              const fuente = codigoLeido || textoOCR;
+              const partes = fuente.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
+              const pedM = fuente.match(/\b(\d{4})[-\s]?(\d{7})\b/);
+              if (pedM) pedVal = `${pedM[1]}-${pedM[2]}`;
+
+              if (codigoLeido) {
+                for (const p of partes) {
+                  if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 9999 && (!pedM || p !== pedM[1])) { copiaVal = p; break; }
+                }
+                for (const p of partes) {
+                  const n = p.replace(/,/g, '');
+                  if (/^\d{3,6}(?:\.\d{1,4})?$/.test(n) && parseFloat(n) >= 500 && parseFloat(n) <= 200000 && (!pedM || n !== pedM[1])) { pesoVal = p; break; }
+                }
+              } else {
+                const cM = textoOCR.match(/(?:COPIA|SIMPLE|CONSECUTIVO)[^\d]{0,12}0*(\d{1,4})\b/);
+                if (cM) copiaVal = cM[1];
+                const wM = textoOCR.match(/NETO[^\d]{0,15}(\d{1,3}(?:,\d{3})+(?:\.\d{2})?)/);
+                if (wM) pesoVal = wM[1];
+              }
+
               ticketEscaneado = true;
               setVal('t_ped', pedVal);
-              setVal('t_placa', placaExtraida);
+              setVal('t_placa', placaVal);
               setVal('t_copia', copiaVal);
               setVal('t_peso', pesoVal);
             } else {
+              // Extracción específica para la Sección de Código / Placas del Pedimento:
+              // Combina datos del código PDF417 (si se leyó) + texto impreso en esa sección (P. 6007441, Consecutivo 0211, S0XX521112, 89940)
+              const fuente = codigoLeido + '\n' + textoOCR;
+              const partesCode = codigoLeido ? codigoLeido.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean) : [];
+
+              // 1) Pedimento: 11 dígitos del código o "P. 6007441" en la imagen
+              const ped11 = fuente.match(/\b(\d{4})[-\s]?(\d{7})\b/);
+              const ped7 = textoOCR.match(/\bP\.?\s*(\d{7})\b/);
+              if (ped11) pedVal = `${ped11[1]}-${ped11[2]}`;
+              else if (ped7) pedVal = ped7[1];
+
+              // 2) Placa: patrón alfanumérico en tabla de vehículos (ej. S0XX521112 o SN58731), excluyendo "S/N"
+              const placaM = textoOCR.match(/(?:VEHICULO|PLACAS?)[^A-Z0-9]{0,25}\b([A-Z][A-Z0-9]{1,3}\d{5,6})\b/)
+                          || textoOCR.match(/\b([A-Z][A-Z0-9]{1,3}\d{5,6})\b/);
+              if (placaM) placaVal = placaM[1];
+
+              // 3) Consecutivo / Copia Simple: "Consecutivo 0211" en texto o del código PDF417
+              const consM = textoOCR.match(/CONSECUTIVO\s*[:\.\-]?\s*0*(\d{1,4})\b/);
+              if (consM) {
+                copiaVal = consM[1];
+              } else if (partesCode.length) {
+                for (const p of partesCode) {
+                  if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 9999 && (!ped11 || p !== ped11[1])) { copiaVal = p; break; }
+                }
+              }
+
+              // 4) Cantidad de la Mercancía (Peso): número entero/decimal en tabla (ej. 89940) o del código PDF417
+              const cantM = textoOCR.match(/\b(\d{4,6}(?:\.\d{1,4})?)\s*(?:CANTIDAD|MERCANCIA)/)
+                         || textoOCR.match(/(?:CANTIDAD|MERCANCIA)[^\d]{0,20}(\d{4,6}(?:\.\d{1,4})?)/);
+              if (cantM && (!ped7 || cantM[1] !== ped7[1])) {
+                pesoVal = cantM[1];
+              } else if (partesCode.length) {
+                for (const p of partesCode) {
+                  const n = p.replace(/,/g, '');
+                  if (/^\d{3,6}(?:\.\d{1,4})?$/.test(n) && parseFloat(n) >= 500 && parseFloat(n) <= 200000 && (!ped11 || n !== ped11[1])) { pesoVal = p; break; }
+                }
+              }
+
               pedimentoEscaneado = true;
               setVal('p_ped', pedVal);
-              setVal('p_placa', placaExtraida);
+              setVal('p_placa', placaVal);
               setVal('p_copia', copiaVal);
               setVal('p_peso', pesoVal);
             }
@@ -334,10 +394,10 @@
         { id: 't_peso', nombre: 'Tonelaje (Ticket)' }
       ];
       const camposPed = [
-        { id: 'p_ped', nombre: 'Pedimento (Anexo)' },
-        { id: 'p_placa', nombre: 'Placa (Anexo)' },
-        { id: 'p_copia', nombre: 'Copia Simple (Anexo)' },
-        { id: 'p_peso', nombre: 'Cantidad Kg (Anexo)' }
+        { id: 'p_ped', nombre: 'Pedimento (Recuadro)' },
+        { id: 'p_placa', nombre: 'Placa (Recuadro)' },
+        { id: 'p_copia', nombre: 'Consecutivo (Recuadro)' },
+        { id: 'p_peso', nombre: 'Cantidad Kg (Recuadro)' }
       ];
 
       let faltantesTicket = [];
@@ -395,12 +455,12 @@
         stPed.textContent = '✔ Completo';
         stPed.className = 'doc-status ok';
         btnPed.classList.remove('retake');
-        txtPed.textContent = '📄 VOLVER A LEER SECCIÓN PEDIMENTO';
+        txtPed.textContent = '📄 VOLVER A LEER RECUADRO PEDIMENTO';
       } else if (pedimentoEscaneado) {
         stPed.textContent = `⚠️ Faltan ${faltantesPed.length}`;
         stPed.className = 'doc-status incomplete';
         btnPed.classList.add('retake');
-        txtPed.textContent = '🔄 RETOMAR FOTO DEL PEDIMENTO';
+        txtPed.textContent = '🔄 RETOMAR FOTO DEL RECUADRO';
       }
       const card = document.getElementById('semaforoCard');
       const luz = document.getElementById('semaforoLuz');
@@ -414,7 +474,7 @@
         luz.textContent = '🛡️';
         badge.textContent = 'EN ESPERA';
         titulo.textContent = 'CAPTURE TICKET Y PEDIMENTO';
-        desc.textContent = 'Enfoque el Ticket y la sección de código/placa del Pedimento.';
+        desc.textContent = 'Enfoque el Ticket y el recuadro de Código/Placas del Pedimento.';
         lista.classList.remove('show');
         return;
       }
@@ -436,7 +496,7 @@
         badge.textContent = '1 DE 2 LISTO';
         if (ticketCompleto && !pedimentoCompleto) {
           titulo.textContent = 'TICKET OK · CAPTURE PEDIMENTO';
-          desc.textContent = 'Enfoque ahora la sección de código/placa del Pedimento.';
+          desc.textContent = 'Enfoque ahora el recuadro de Código y Placas del Pedimento.';
         } else {
           titulo.textContent = 'PEDIMENTO OK · CAPTURE TICKET';
           desc.textContent = 'Tome ahora la foto del Ticket de Báscula.';
@@ -455,8 +515,9 @@
       const rawPCopia = document.getElementById('p_copia').value.trim();
       const rawPPeso = document.getElementById('p_peso').value.trim();
 
-      const pedT = rawTPed.replace(/\D/g, '').slice(-11);
-      const pedP = rawPPed.replace(/\D/g, '').slice(-11);
+      // Comparar últimos 7 dígitos del pedimento (soporta 3200-6007441 vs P. 6007441)
+      const pedT = rawTPed.replace(/\D/g, '').slice(-7);
+      const pedP = rawPPed.replace(/\D/g, '').slice(-7);
       const placaT = rawTPlaca.replace(/[^A-Z0-9]/gi, '');
       const placaP = rawPPlaca.replace(/[^A-Z0-9]/gi, '');
       const copiaT = parseInt((rawTCopia.match(/\d+/) || [NaN])[0], 10);
@@ -464,7 +525,7 @@
       const pesoT = parseFloat(rawTPeso.replace(/,/g, '').replace(/[^\d.]/g, ''));
       const pesoP = parseFloat(rawPPeso.replace(/,/g, '').replace(/[^\d.]/g, ''));
 
-      const pedOk = pedT.length >= 7 && pedT === pedP;
+      const pedOk = pedT.length === 7 && pedT === pedP;
       const placaOk = placaT.length > 0 && placaT === placaP;
       const copiaOk = !isNaN(copiaT) && copiaT === copiaP;
       const pesoOk = !isNaN(pesoT) && !isNaN(pesoP) && pesoT === pesoP;
@@ -478,7 +539,7 @@
           nombre: '1. Pedimento',
           ok: pedOk,
           valores: `${pedT} vs ${pedP}`,
-          argumento: pedOk ? 'Folio y patente aduanal idénticos.' : `Diferencia en número de pedimento (${pedT} ≠ ${pedP}).`
+          argumento: pedOk ? 'Número de pedimento idéntico.' : `Diferencia en pedimento (${pedT} ≠ ${pedP}).`
         },
         {
           nombre: '2. Placa / Unidad',
@@ -487,7 +548,7 @@
           argumento: analisisPlaca.explicacion
         },
         {
-          nombre: '3. Copia Simple',
+          nombre: '3. Copia / Consecutivo',
           ok: copiaOk,
           valores: `#${copiaT} vs #${copiaP}`,
           argumento: copiaOk ? 'Consecutivo de copia simple verificado.' : `El consecutivo no corresponde (#${copiaT} ≠ #${copiaP}).`
@@ -542,7 +603,7 @@
       document.getElementById('statusPedimento').textContent = 'Sin lectura';
       document.getElementById('statusPedimento').className = 'doc-status';
       document.getElementById('btnLabelPed').classList.remove('retake');
-      document.getElementById('btnTextPed').textContent = '📄 LEER SECCIÓN PEDIMENTO';
+      document.getElementById('btnTextPed').textContent = '📄 LEER RECUADRO PEDIMENTO';
       validarTodo();
     }
   </script>
