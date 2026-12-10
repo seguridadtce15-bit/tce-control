@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PORTGATE | Control de Liberación Aduanal</title>
+  <title>PORTGATE | Dictamen Automatizado</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -48,13 +48,18 @@
 
     .status-pill { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.8px; padding: 4px 9px; border-radius: 6px; background: rgba(0,0,0,0.35); margin-bottom: 5px; text-transform: uppercase; }
     .sem-title { font-size: 20px; font-weight: 900; line-height: 1.15; }
-    .sem-desc { font-size: 12.5px; color: rgba(255,255,255,0.88); margin-top: 4px; }
+    .sem-desc { font-size: 12.5px; color: rgba(255,255,255,0.9); margin-top: 4px; line-height: 1.35; }
 
-    .results-list { display: none; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.2); flex-direction: column; gap: 8px; }
-    .results-list.show { display: flex; }
-    .res-row { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.28); padding: 10px 12px; border-radius: 10px; font-size: 12.5px; }
-    .res-row.error { background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.6); font-weight: 700; }
-    .mono { font-family: "Consolas", "Courier New", monospace; font-size: 13px; letter-spacing: 0.5px; }
+    /* Argumentos del Dictamen */
+    .argumentos-box { display: none; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.22); flex-direction: column; gap: 8px; }
+    .argumentos-box.show { display: flex; }
+    .arg-item { background: rgba(0,0,0,0.32); padding: 10px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; }
+    .arg-item.fail { background: rgba(0,0,0,0.58); border-left: 4px solid #fef08a; }
+    .arg-item.ok { border-left: 4px solid #6ee7b7; }
+    .arg-header { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 2px; }
+    .arg-detail { font-size: 11.5px; color: rgba(255,255,255,0.88); }
+    .mono { font-family: "Consolas", "Courier New", monospace; font-variant-numeric: slashed-zero; }
+    .char-diff { background: #fef08a; color: #7f1d1d; padding: 0 3px; border-radius: 3px; font-weight: 900; }
 
     /* Visor Cámara */
     .cam-panel { display: none; background: #000; border-radius: 18px; overflow: hidden; border: 2px solid #3b82f6; position: relative; box-shadow: 0 12px 30px rgba(0,0,0,0.6); }
@@ -63,39 +68,30 @@
     .btn-stop { background: rgba(0,0,0,0.45); border: none; color: #fff; padding: 5px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
     .video-wrap { position: relative; width: 100%; height: 210px; overflow: hidden; }
     video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .aim-box { position: absolute; top: 36%; left: 8%; right: 8%; height: 28%; border: 2px solid #34d399; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.55); pointer-events: none; }
+    .aim-box { position: absolute; top: 38%; left: 12%; right: 12%; height: 24%; border: 2px solid #34d399; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.62); pointer-events: none; }
     .btn-snap { display: none; width: 100%; background: #059669; color: #fff; border: none; padding: 15px; font-size: 15px; font-weight: 900; cursor: pointer; }
     .btn-snap.show { display: block; }
 
-    /* Lupa Comparativa de Placas */
-    .lupa-card { background: #ffffff; color: #0f172a; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.3); border: 2px solid #0d9488; }
-    .lupa-head { background: #f0fdfa; padding: 12px 16px; border-bottom: 1px solid #ccfbf1; display: flex; justify-content: space-between; align-items: center; }
-    .lupa-title { font-weight: 900; font-size: 14px; color: #115e59; display: flex; align-items: center; gap: 8px; }
-    .lupa-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .crop-slot { border: 1.5px dashed #94a3b8; border-radius: 10px; background: #f8fafc; overflow: hidden; position: relative; }
-    .crop-label { font-size: 10px; font-weight: 800; color: #475569; background: #e2e8f0; padding: 4px 10px; display: flex; justify-content: space-between; }
-    .crop-img { width: 100%; height: 74px; object-fit: cover; display: none; background: #000; }
-    .crop-empty { height: 64px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #64748b; font-weight: 600; cursor: pointer; }
-    .btn-mini-cam { background: #0f766e; color: #fff; border: none; padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: 800; cursor: pointer; }
-    .lupa-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
-    .btn-match { padding: 12px; border-radius: 10px; border: 2px solid #cbd5e1; background: #f8fafc; font-size: 13px; font-weight: 900; cursor: pointer; color: #334155; }
-    .btn-match.ok-active { background: #059669; border-color: #059669; color: #fff; }
-    .btn-match.err-active { background: #dc2626; border-color: #dc2626; color: #fff; }
-
-    /* Tarjetas de Códigos */
+    /* Tarjetas */
     .card { background: #ffffff; color: #111827; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    .card-head { background: #f8fafc; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .card-head { background: #f8fafc; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .card-title { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 14px; color: #0f172a; }
     .num-tag { width: 24px; height: 24px; background: #1e3a8a; color: #fff; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
-    .btn-code { background: #1d4ed8; color: #fff; border: none; padding: 9px 13px; border-radius: 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
-    .card-body { padding: 14px 16px; }
-    .grid-3 { display: grid; grid-template-columns: 1.2fr 0.8fr 1fr; gap: 8px; }
+    .doc-check { font-size: 11px; font-weight: 800; color: #059669; display: none; }
+    .doc-check.show { display: inline; }
+
+    .btn-group { display: flex; gap: 6px; }
+    .btn-code { background: #1d4ed8; color: #fff; border: none; padding: 8px 11px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .btn-plate { background: #0f766e; color: #fff; border: none; padding: 8px 11px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
+
+    .card-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .input-box label { display: block; font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px; }
-    .input-box input { width: 100%; padding: 10px 8px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-family: "Consolas", monospace; font-size: 13px; font-weight: 800; color: #0f172a; background: #f8fafc; }
+    .input-box input { width: 100%; padding: 11px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-family: "Consolas", "Courier New", monospace; font-variant-numeric: slashed-zero; font-size: 15px; font-weight: 800; color: #0f172a; background: #f8fafc; text-transform: uppercase; }
     .input-box input.filled { border-color: #93c5fd; background: #eff6ff; }
+    .preview-strip { width: 100%; height: 34px; object-fit: contain; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; margin-top: 5px; display: none; }
   </style>
 </head>
-
 <body>
   <header>
     <div class="header-inner">
@@ -104,30 +100,30 @@
           <div class="logo-box">PG</div>
           <div>
             <h1>PORTGATE</h1>
-            <span>Control Rápido de Liberación Aduanal</span>
+            <span>Dictamen Automatizado de Salida Aduanal</span>
           </div>
         </div>
       </div>
       <div class="actions-bar">
         <button onclick="cargarDemo(1)" class="btn-tool g">Simular Verde</button>
-        <button onclick="cargarDemo(2)" class="btn-tool r">Simular Rojo</button>
+        <button onclick="cargarDemo(2)" class="btn-tool r">Simular Rojo (0 vs O)</button>
         <button onclick="limpiarTodo()" class="btn-tool">Nueva Unidad</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- SEMÁFORO -->
+    <!-- SEMÁFORO CON ARGUMENTOS -->
     <section id="semaforoCard" class="semaforo">
       <div class="sem-header">
         <div id="semaforoLuz" class="luz">🛡️</div>
         <div>
           <span id="semaforoBadge" class="status-pill">EN ESPERA DE LECTURA</span>
           <h2 id="semaforoTitulo" class="sem-title">ESCANEE CÓDIGOS Y PLACAS</h2>
-          <p id="semaforoDesc" class="sem-desc">1. Escanee códigos PDF417 · 2. Coteje las placas en la lupa visual.</p>
+          <p id="semaforoDesc" class="sem-desc">El sistema validará automáticamente los 4 campos y emitirá el dictamen fundamentado.</p>
         </div>
       </div>
-      <div id="listaResultados" class="results-list"></div>
+      <div id="listaResultados" class="argumentos-box"></div>
     </section>
 
     <!-- VISOR DE CÁMARA EN VIVO -->
@@ -140,78 +136,69 @@
         <video id="videoCam" playsinline autoplay muted></video>
         <div class="aim-box"></div>
       </div>
-      <button id="btnCapturarFranja" onclick="capturarRecortePlaca()" class="btn-snap">📸 CAPTURAR RECORTE DE PLACA</button>
+      <button id="btnCapturarFranja" onclick="capturarYLeerPlaca()" class="btn-snap">📸 CAPTURAR Y LEER PLACA</button>
     </div>
 
-    <!-- MÓDULO 1: LUPA VISUAL DE PLACAS (SIN TECLEAR NI ERRORES OCR) -->
-    <div class="lupa-card">
-      <div class="lupa-head">
-        <div class="lupa-title">🚛 Lupa Comparativa de Placas</div>
-        <span id="badgePlaca" style="font-size:11px; font-weight:800; color:#64748b;">Pendiente</span>
-      </div>
-      <div class="lupa-body">
-        <div class="crop-slot">
-          <div class="crop-label">
-            <span>1. PLACA EN TICKET (UNIDAD)</span>
-            <button onclick="iniciarCamara('placa', 'imgPlacaTicket')" class="btn-mini-cam">📷 Enfocar</button>
-          </div>
-          <img id="imgPlacaTicket" class="crop-img" />
-          <div id="emptyPlacaTicket" onclick="iniciarCamara('placa', 'imgPlacaTicket')" class="crop-empty">Tocar para enfocar placa del Ticket</div>
-        </div>
-
-        <div class="crop-slot">
-          <div class="crop-label">
-            <span>2. PLACA EN PEDIMENTO</span>
-            <button onclick="iniciarCamara('placa', 'imgPlacaPed')" class="btn-mini-cam">📷 Enfocar</button>
-          </div>
-          <img id="imgPlacaPed" class="crop-img" />
-          <div id="emptyPlacaPed" onclick="iniciarCamara('placa', 'imgPlacaPed')" class="crop-empty">Tocar para enfocar placa del Pedimento</div>
-        </div>
-
-        <div class="lupa-actions">
-          <button id="btnPlacaOk" onclick="setEstadoPlaca(true)" class="btn-match">✔ PLACAS IDÉNTICAS</button>
-          <button id="btnPlacaErr" onclick="setEstadoPlaca(false)" class="btn-match">✖ PLACA DISTINTA</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MÓDULO 2: CÓDIGO TICKET -->
+    <!-- DOCUMENTO 1: TICKET DE BÁSCULA -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="num-tag">1</span> Código Ticket TCE</div>
-        <button onclick="iniciarCamara('codigo', 'ticket')" class="btn-code">📊 Escanear Código</button>
+        <div class="card-title">
+          <span class="num-tag">1</span>
+          <span>Ticket de Báscula</span>
+          <span id="okTicket" class="doc-check">✔ Completo</span>
+        </div>
+        <div class="btn-group">
+          <button onclick="iniciarCamara('codigo', 'ticket')" class="btn-code">📊 Código</button>
+          <button onclick="iniciarCamara('placa', 't_placa')" class="btn-plate">🚛 Placa</button>
+        </div>
       </div>
       <div class="card-body">
-        <div class="grid-3">
+        <div class="grid-2">
           <div class="input-box"><label>Pedimento</label><input id="t_ped" oninput="validarTodo()" type="text" placeholder="3655-6000590" /></div>
-          <div class="input-box"><label>Copia</label><input id="t_copia" oninput="validarTodo()" type="text" placeholder="0891" /></div>
-          <div class="input-box"><label>Tonelaje</label><input id="t_peso" oninput="validarTodo()" type="text" placeholder="34,630.00" /></div>
+          <div class="input-box">
+            <label>Placa / Unidad</label>
+            <input id="t_placa" oninput="validarTodo()" type="text" placeholder="SOXX521112" />
+            <img id="strip_t_placa" class="preview-strip" />
+          </div>
+          <div class="input-box"><label>Copia Simple</label><input id="t_copia" oninput="validarTodo()" type="text" placeholder="0891" /></div>
+          <div class="input-box"><label>Tonelaje (Kg)</label><input id="t_peso" oninput="validarTodo()" type="text" placeholder="34,630.00" /></div>
         </div>
       </div>
     </div>
 
-    <!-- MÓDULO 3: CÓDIGO PEDIMENTO -->
+    <!-- DOCUMENTO 2: ANEXO DE PEDIMENTO -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="num-tag">2</span> Código Anexo Pedimento</div>
-        <button onclick="iniciarCamara('codigo', 'pedimento')" class="btn-code">📊 Escanear Código</button>
+        <div class="card-title">
+          <span class="num-tag">2</span>
+          <span>Anexo Pedimento</span>
+          <span id="okPedimento" class="doc-check">✔ Completo</span>
+        </div>
+        <div class="btn-group">
+          <button onclick="iniciarCamara('codigo', 'pedimento')" class="btn-code">📊 Código</button>
+          <button onclick="iniciarCamara('placa', 'p_placa')" class="btn-plate">🚛 Placa</button>
+        </div>
       </div>
       <div class="card-body">
-        <div class="grid-3">
+        <div class="grid-2">
           <div class="input-box"><label>Pedimento</label><input id="p_ped" oninput="validarTodo()" type="text" placeholder="3655-6000590" /></div>
-          <div class="input-box"><label>Copia</label><input id="p_copia" oninput="validarTodo()" type="text" placeholder="891" /></div>
-          <div class="input-box"><label>Tonelaje</label><input id="p_peso" oninput="validarTodo()" type="text" placeholder="34630.0000" /></div>
+          <div class="input-box">
+            <label>Placa / Unidad</label>
+            <input id="p_placa" oninput="validarTodo()" type="text" placeholder="S0XX521112" />
+            <img id="strip_p_placa" class="preview-strip" />
+          </div>
+          <div class="input-box"><label>Copia Simple</label><input id="p_copia" oninput="validarTodo()" type="text" placeholder="891" /></div>
+          <div class="input-box"><label>Tonelaje (Kg)</label><input id="p_peso" oninput="validarTodo()" type="text" placeholder="34630.0000" /></div>
         </div>
       </div>
     </div>
   </main>
-
   <script src="./zxing.min.js"></script>
+  <script src="./tesseract.min.js"></script>
   <script>
     let codeReader = null;
     let streamActivo = null;
-    let targetImgId = null;
-    let estadoPlaca = null; // null = pendiente, true = idénticas, false = distinta
+    let targetPlacaInputId = null;
 
     async function iniciarCamara(modo, destino) {
       detenerCamara();
@@ -250,15 +237,15 @@
           detenerCamara();
         }
       } else {
-        targetImgId = destino;
+        targetPlacaInputId = destino;
         btnSnap.classList.add('show');
-        label.textContent = destino === 'imgPlacaTicket'
-          ? '🚛 Encuadre SOLO la placa del TICKET en el recuadro verde'
-          : '🚛 Encuadre SOLO la placa del PEDIMENTO en el recuadro verde';
+        btnSnap.disabled = false;
+        btnSnap.textContent = '📸 CAPTURAR Y LEER PLACA';
+        label.textContent = '🚛 Encuadre SOLO los caracteres de la placa en el recuadro verde';
 
         try {
           streamActivo = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+            video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
           });
           document.getElementById('videoCam').srcObject = streamActivo;
         } catch (e) {
@@ -275,40 +262,108 @@
       document.getElementById('btnCapturarFranja').classList.remove('show');
     }
 
-    function capturarRecortePlaca() {
-      const video = document.getElementById('videoCam');
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
-      const sx = vw * 0.10;
-      const sy = vh * 0.36;
-      const sw = vw * 0.80;
-      const sh = vh * 0.28;
+    // Binarización adaptativa (Umbral de Otsu) para limpiar papel y distinguir 0 vs O
+    function binarizarOtsu(ctx, width, height) {
+      const imgData = ctx.getImageData(0, 0, width, height);
+      const d = imgData.data;
+      const hist = new Array(256).fill(0);
+      const grays = new Uint8Array(width * height);
 
-      const canvas = document.createElement('canvas');
-      canvas.width = sw;
-      canvas.height = sh;
-      canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+      for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+        const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        grays[j] = g;
+        hist[g]++;
+      }
 
-      const img = document.getElementById(targetImgId);
-      img.src = canvas.toDataURL('image/jpeg', 0.9);
-      img.style.display = 'block';
+      let total = width * height, sum = 0;
+      for (let t = 0; t < 256; t++) sum += t * hist[t];
+      let sumB = 0, wB = 0, wF = 0, varMax = 0, threshold = 128;
 
-      const emptyId = targetImgId === 'imgPlacaTicket' ? 'emptyPlacaTicket' : 'emptyPlacaPed';
-      document.getElementById(emptyId).style.display = 'none';
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (wB === 0) continue;
+        wF = total - wB;
+        if (wF === 0) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB;
+        const mF = (sum - sumB) / wF;
+        const varBetween = wB * wF * (mB - mF) * (mB - mF);
+        if (varBetween > varMax) { varMax = varBetween; threshold = t; }
+      }
 
-      if (navigator.vibrate) navigator.vibrate(90);
-      detenerCamara();
-      validarTodo();
+      for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+        const val = grays[j] > threshold ? 255 : 0;
+        d[i] = d[i + 1] = d[i + 2] = val;
+      }
+      ctx.putImageData(imgData, 0, 0);
     }
 
-    function setEstadoPlaca(coincide) {
-      estadoPlaca = coincide;
-      document.getElementById('btnPlacaOk').className = coincide ? 'btn-match ok-active' : 'btn-match';
-      document.getElementById('btnPlacaErr').className = !coincide ? 'btn-match err-active' : 'btn-match';
-      const badge = document.getElementById('badgePlaca');
-      badge.textContent = coincide ? '✔ Placas Verificadas' : '✖ Error en Placa';
-      badge.style.color = coincide ? '#059669' : '#dc2626';
-      validarTodo();
+    async function capturarYLeerPlaca() {
+      if (typeof Tesseract === 'undefined') {
+        alert('Falta tesseract.min.js en tu repositorio.');
+        return;
+      }
+      const video = document.getElementById('videoCam');
+      const btnSnap = document.getElementById('btnCapturarFranja');
+      btnSnap.disabled = true;
+      btnSnap.textContent = '⏳ PROCESANDO ALTA PRECISIÓN...';
+
+      try {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const sx = vw * 0.12;
+        const sy = vh * 0.38;
+        const sw = vw * 0.76;
+        const sh = vh * 0.24;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = sw * 2;
+        canvas.height = sh * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+        // Limpiar imagen a blanco y negro puro
+        binarizarOtsu(ctx, canvas.width, canvas.height);
+        const cleanDataUrl = canvas.toDataURL('image/png');
+
+        // Mostrar tira binarizada bajo el campo para auditoría visual
+        const strip = document.getElementById('strip_' + targetPlacaInputId);
+        strip.src = cleanDataUrl;
+        strip.style.display = 'block';
+
+        const worker = await Tesseract.createWorker('eng', 1, {
+          workerPath: './worker.min.js',
+          corePath: './tesseract-core-simd-lstm.wasm.js',
+          langPath: './'
+        });
+
+        // PSM 7 = Tratar la imagen como una única línea de texto aislada
+        await worker.setParameters({
+          tessedit_pageseg_mode: '7',
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'
+        });
+
+        const res = await worker.recognize(cleanDataUrl);
+        await worker.terminate();
+
+        const rawText = res.data.text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (navigator.vibrate) navigator.vibrate(100);
+        detenerCamara();
+
+        // Extraer patrón de placa/unidad válido (ej. SN58731 o SOXX521112)
+        const match = rawText.match(/([A-Z][A-Z0-9]{1,3}\d{5,6})/);
+        const finalPlaca = match ? match[1] : rawText.slice(0, 12);
+
+        if (finalPlaca.length >= 5) {
+          setVal(targetPlacaInputId, finalPlaca);
+          validarTodo();
+        } else {
+          alert('Lectura incompleta (' + (finalPlaca || 'vacía') + '). Acerque más la cámara dejando solo la placa dentro del recuadro verde.');
+        }
+      } catch (err) {
+        alert('Error de lectura: ' + err.message);
+        detenerCamara();
+      }
     }
 
     function procesarCodigo(tipo, texto) {
@@ -354,17 +409,52 @@
       else el.classList.remove('filled');
     }
 
+    function explicarErrorPlaca(p1, p2) {
+      let html1 = '', html2 = '', motivos = [];
+      const maxLen = Math.max(p1.length, p2.length);
+      for (let i = 0; i < maxLen; i++) {
+        const c1 = p1[i] || '', c2 = p2[i] || '';
+        if (c1 !== c2) {
+          html1 += c1 ? `<span class="char-diff">${c1}</span>` : '';
+          html2 += c2 ? `<span class="char-diff">${c2}</span>` : '';
+          if ((c1 === 'O' && c2 === '0') || (c1 === '0' && c2 === 'O')) {
+            motivos.push(`Posición ${i + 1}: Ticket tiene "${c1 === 'O' ? 'Letra O' : 'Cero 0'}" vs Pedimento "${c2 === 'O' ? 'Letra O' : 'Cero 0'}"`);
+          } else {
+            motivos.push(`Posición ${i + 1}: "${c1 || 'vacío'}" ≠ "${c2 || 'vacío'}"`);
+          }
+        } else {
+          html1 += c1;
+          html2 += c2;
+        }
+      }
+      return {
+        comparativa: `${html1} vs ${html2}`,
+        explicacion: motivos.join(' · ')
+      };
+    }
     function validarTodo() {
+      const ids = ['t_ped', 't_placa', 't_copia', 't_peso', 'p_ped', 'p_placa', 'p_copia', 'p_peso'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el.value.trim()) el.classList.add('filled');
+        else el.classList.remove('filled');
+      });
+
       const rawTPed = document.getElementById('t_ped').value.trim();
+      const rawTPlaca = document.getElementById('t_placa').value.trim().toUpperCase();
       const rawTCopia = document.getElementById('t_copia').value.trim();
       const rawTPeso = document.getElementById('t_peso').value.trim();
 
       const rawPPed = document.getElementById('p_ped').value.trim();
+      const rawPPlaca = document.getElementById('p_placa').value.trim().toUpperCase();
       const rawPCopia = document.getElementById('p_copia').value.trim();
       const rawPPeso = document.getElementById('p_peso').value.trim();
 
-      const codTicketOk = rawTPed && rawTCopia && rawTPeso;
-      const codPedOk = rawPPed && rawPCopia && rawPPeso;
+      const ticketCompleto = rawTPed && rawTPlaca && rawTCopia && rawTPeso;
+      const pedimentoCompleto = rawPPed && rawPPlaca && rawPCopia && rawPPeso;
+
+      document.getElementById('okTicket').classList.toggle('show', !!ticketCompleto);
+      document.getElementById('okPedimento').classList.toggle('show', !!pedimentoCompleto);
 
       const card = document.getElementById('semaforoCard');
       const luz = document.getElementById('semaforoLuz');
@@ -373,105 +463,123 @@
       const desc = document.getElementById('semaforoDesc');
       const lista = document.getElementById('listaResultados');
 
-      // 1. Si no hay nada aún
-      if (!codTicketOk && !codPedOk && estadoPlaca === null) {
+      if (!rawTPed && !rawTPlaca && !rawTCopia && !rawTPeso && !rawPPed && !rawPPlaca && !rawPCopia && !rawPPeso) {
         card.className = 'semaforo';
         luz.textContent = '🛡️';
         badge.textContent = 'EN ESPERA DE LECTURA';
         titulo.textContent = 'ESCANEE CÓDIGOS Y PLACAS';
-        desc.textContent = '1. Escanee códigos PDF417 · 2. Coteje las placas en la lupa visual.';
+        desc.textContent = 'El sistema validará automáticamente los 4 campos y emitirá el dictamen fundamentado.';
         lista.classList.remove('show');
         return;
       }
 
-      // 2. Si el guardia ya marcó que la placa es distinta -> ROJO INMEDIATO
-      if (estadoPlaca === false) {
-        card.className = 'semaforo rojo';
-        luz.textContent = '✖';
-        badge.textContent = 'DISCREPANCIA EN PLACA · RECHAZADO';
-        titulo.textContent = 'ROJO — DETENER UNIDAD';
-        desc.textContent = 'La placa del Ticket no coincide con la del Pedimento.';
-        lista.classList.remove('show');
-        return;
-      }
-
-      // 3. Si falta escanear uno de los códigos o confirmar la placa
-      if (!codTicketOk || !codPedOk || estadoPlaca === null) {
+      if (!ticketCompleto || !pedimentoCompleto) {
         card.className = 'semaforo parcial';
         luz.textContent = '⏳';
-        badge.textContent = 'VERIFICACIÓN EN CURSO';
-        titulo.textContent = 'COMPLETE LOS PASOS RESTANTES';
-        desc.textContent = !codTicketOk ? 'Falta escanear el código del Ticket.'
-          : (!codPedOk ? 'Falta escanear el código del Pedimento.' : 'Confirme en la Lupa si las placas son idénticas.');
+        badge.textContent = 'CAPTURA EN PROGRESO';
+        if (ticketCompleto && !pedimentoCompleto) {
+          titulo.textContent = 'TICKET LISTO · FALTA PEDIMENTO';
+          desc.textContent = 'Capture ahora el código y la placa del Anexo de Pedimento.';
+        } else if (!ticketCompleto && pedimentoCompleto) {
+          titulo.textContent = 'PEDIMENTO LISTO · FALTA TICKET';
+          desc.textContent = 'Capture ahora el código y la placa del Ticket de Báscula.';
+        } else {
+          titulo.textContent = 'COMPLETE LOS CAMPOS FALTANTES';
+          desc.textContent = 'Use "📊 Código" y "🚛 Placa" en ambos documentos.';
+        }
         lista.classList.remove('show');
         return;
       }
 
-      // 4. Ambos códigos listos + Placa confirmada -> Cotejo final
       const pedT = rawTPed.replace(/\D/g, '').slice(-11);
       const pedP = rawPPed.replace(/\D/g, '').slice(-11);
+      const placaT = rawTPlaca.replace(/[^A-Z0-9]/gi, '');
+      const placaP = rawPPlaca.replace(/[^A-Z0-9]/gi, '');
       const copiaT = parseInt((rawTCopia.match(/\d+/) || [NaN])[0], 10);
       const copiaP = parseInt((rawPCopia.match(/\d+/) || [NaN])[0], 10);
       const pesoT = parseFloat(rawTPeso.replace(/,/g, '').replace(/[^\d.]/g, ''));
       const pesoP = parseFloat(rawPPeso.replace(/,/g, '').replace(/[^\d.]/g, ''));
 
-      const checks = [
-        { nombre: 'Pedimento', ok: pedT.length >= 7 && pedT === pedP, detalle: `${pedT} vs ${pedP}` },
-        { nombre: 'Placa / Unidad', ok: estadoPlaca === true, detalle: 'Verificada en Lupa Visual' },
-        { nombre: 'Copia Simple', ok: !isNaN(copiaT) && copiaT === copiaP, detalle: `#${copiaT} vs #${copiaP}` },
-        { nombre: 'Tonelaje (Kg)', ok: !isNaN(pesoT) && !isNaN(pesoP) && pesoT === pesoP, detalle: `${pesoT.toLocaleString()} vs ${pesoP.toLocaleString()}` }
+      const pedOk = pedT.length >= 7 && pedT === pedP;
+      const placaOk = placaT.length > 0 && placaT === placaP;
+      const copiaOk = !isNaN(copiaT) && copiaT === copiaP;
+      const pesoOk = !isNaN(pesoT) && !isNaN(pesoP) && pesoT === pesoP;
+
+      const analisisPlaca = placaOk
+        ? { comparativa: `${placaT} vs ${placaP}`, explicacion: 'Coincidencia exacta carácter por carácter.' }
+        : explicarErrorPlaca(placaT, placaP);
+
+      const resultados = [
+        {
+          nombre: '1. Pedimento',
+          ok: pedOk,
+          valores: `${pedT} vs ${pedP}`,
+          argumento: pedOk ? 'Folio y patente aduanal idénticos.' : `Diferencia en número de pedimento (${pedT} ≠ ${pedP}).`
+        },
+        {
+          nombre: '2. Placa / Unidad',
+          ok: placaOk,
+          valores: analisisPlaca.comparativa,
+          argumento: analisisPlaca.explicacion
+        },
+        {
+          nombre: '3. Copia Simple',
+          ok: copiaOk,
+          valores: `#${copiaT} vs #${copiaP}`,
+          argumento: copiaOk ? 'Consecutivo de copia simple verificado.' : `El consecutivo no corresponde (#${copiaT} ≠ #${copiaP}).`
+        },
+        {
+          nombre: '4. Tonelaje (Kg)',
+          ok: pesoOk,
+          valores: `${pesoT.toLocaleString()} kg vs ${pesoP.toLocaleString()} kg`,
+          argumento: pesoOk ? 'Peso neto en báscula coincide con pedimento.' : `Diferencia de peso de ${Math.abs(pesoT - pesoP).toLocaleString()} kg.`
+        }
       ];
 
-      const todoCorrecto = checks.every(c => c.ok);
+      const todoCorrecto = resultados.every(r => r.ok);
       lista.classList.add('show');
-      lista.innerHTML = checks.map(c => `
-        <div class="res-row ${c.ok ? '' : 'error'}">
-          <span>${c.ok ? '✅' : '❌'} ${c.nombre}</span>
-          <span class="mono">${c.detalle}</span>
+      lista.innerHTML = resultados.map(r => `
+        <div class="arg-item ${r.ok ? 'ok' : 'fail'}">
+          <div class="arg-header">
+            <span>${r.ok ? '✅' : '❌'} ${r.nombre}</span>
+            <span class="mono">${r.valores}</span>
+          </div>
+          <div class="arg-detail">${r.argumento}</div>
         </div>`).join('');
 
       if (todoCorrecto) {
         card.className = 'semaforo verde';
         luz.textContent = '✔';
-        badge.textContent = 'DICTAMEN APROBADO · 4/4 COINCIDENCIAS';
+        badge.textContent = 'DICTAMEN APROBADO · 4/4 VALIDACIONES';
         titulo.textContent = 'VERDE — LIBERAR UNIDAD';
-        desc.textContent = 'Códigos y placas verificados al 100%. Salida autorizada.';
+        desc.textContent = 'Todos los criterios documentales coinciden. Salida autorizada.';
       } else {
+        const fallos = resultados.filter(r => !r.ok).map(r => r.nombre.replace(/^\d+\.\s*/, '')).join(', ');
         card.className = 'semaforo rojo';
         luz.textContent = '✖';
-        badge.textContent = 'ALERTA DE DISCREPANCIA · RECHAZADO';
+        badge.textContent = 'DICTAMEN RECHAZADO · DETENER';
         titulo.textContent = 'ROJO — DETENER UNIDAD';
-        desc.textContent = 'Se detectaron diferencias en los datos. No permitir salida.';
+        desc.textContent = `Motivo de rechazo: discrepancia en ${fallos}. Revise el desglose abajo.`;
       }
     }
 
     function cargarDemo(tipo) {
       if (tipo === 1) {
-        setVal('t_ped', '3655-6000590'); setVal('t_copia', '0891'); setVal('t_peso', '34,630.00');
-        setVal('p_ped', '3655-6000590'); setVal('p_copia', '891'); setVal('p_peso', '34630.0000');
-        setEstadoPlaca(true);
+        setVal('t_ped', '3655-6000590'); setVal('t_placa', 'SN 58731'); setVal('t_copia', '0891'); setVal('t_peso', '34,630.00');
+        setVal('p_ped', '3655-6000590'); setVal('p_placa', 'SN58731'); setVal('p_copia', '891'); setVal('p_peso', '34630.0000');
       } else {
-        setVal('t_ped', '3200-6007441'); setVal('t_copia', '0211'); setVal('t_peso', '89,940.00');
-        setVal('p_ped', '3200-6007441'); setVal('p_copia', '0211'); setVal('p_peso', '89940');
-        setEstadoPlaca(false);
+        setVal('t_ped', '3200-6007441'); setVal('t_placa', 'SOXX521112'); setVal('t_copia', '0211'); setVal('t_peso', '89,940.00');
+        setVal('p_ped', '3200-6007441'); setVal('p_placa', 'S0XX521112'); setVal('p_copia', '0211'); setVal('p_peso', '89940');
       }
       validarTodo();
     }
 
     function limpiarTodo() {
       detenerCamara();
-      ['t_ped', 't_copia', 't_peso', 'p_ped', 'p_copia', 'p_peso'].forEach(id => setVal(id, ''));
-      estadoPlaca = null;
-      document.getElementById('btnPlacaOk').className = 'btn-match';
-      document.getElementById('btnPlacaErr').className = 'btn-match';
-      const badge = document.getElementById('badgePlaca');
-      badge.textContent = 'Pendiente';
-      badge.style.color = '#64748b';
-      ['imgPlacaTicket', 'imgPlacaPed'].forEach(id => document.getElementById(id).style.display = 'none');
-      ['emptyPlacaTicket', 'emptyPlacaPed'].forEach(id => document.getElementById(id).style.display = 'flex');
+      ['t_ped', 't_placa', 't_copia', 't_peso', 'p_ped', 'p_placa', 'p_copia', 'p_peso'].forEach(id => setVal(id, ''));
+      ['strip_t_placa', 'strip_p_placa'].forEach(id => document.getElementById(id).style.display = 'none');
       validarTodo();
     }
   </script>
 </body>
 </html>
-
