@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PORTGATE | Validación Única Integrada</title>
+  <title>Validación Cruzada TCE</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -17,62 +17,69 @@
       --text-muted: #9ca3af;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    body { background: var(--bg-dark); color: var(--text-main); padding-bottom: 48px; }
-    header { background: linear-gradient(180deg, #030712 0%, #090d16 100%); padding: 16px; border-bottom: 1px solid #1f2937; position: sticky; top: 0; z-index: 50; }
-    .header-inner { max-width: 520px; margin: 0 auto; }
-    .brand-row { display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo-box { width: 40px; height: 40px; background: linear-gradient(135deg, #1d4ed8, #3b82f6); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
-    .brand h1 { font-size: 17px; font-weight: 900; letter-spacing: 0.8px; color: #fff; }
-    .brand span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; }
-    .actions-bar { display: flex; gap: 8px; margin-top: 12px; }
-    .btn-tool { flex: 1; background: var(--surface); border: 1px solid var(--border); color: #d1d5db; padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .btn-tool.g { color: #34d399; border-color: rgba(52, 211, 153, 0.3); }
-    .btn-tool.r { color: #f87171; border-color: rgba(248, 113, 113, 0.3); }
-    .container { max-width: 520px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-    .semaforo { background: var(--surface); border: 2px solid var(--border); border-radius: 20px; padding: 20px; transition: all 0.25s ease; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
+    body { background: var(--bg-dark); color: var(--text-main); padding-bottom: 40px; }
+
+    header { background: #030712; padding: 12px 16px; border-bottom: 1px solid #1f2937; position: sticky; top: 0; z-index: 50; }
+    .header-inner { max-width: 520px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-box { width: 34px; height: 34px; background: linear-gradient(135deg, #1d4ed8, #3b82f6); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #fff; flex-shrink: 0; }
+    .brand h1 { font-size: 15px; font-weight: 900; letter-spacing: 0.5px; color: #fff; }
+    .btn-reset { background: var(--surface-light); border: 1px solid var(--border); color: #f3f4f6; padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .btn-reset:active { transform: scale(0.96); }
+
+    .container { max-width: 520px; margin: 0 auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+    /* Semáforo Compacto en Espera, Expandible en Dictamen */
+    .semaforo { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 14px; transition: all 0.25s ease; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
     .semaforo.parcial { background: #172554; border-color: #3b82f6; }
     .semaforo.alerta { background: #451a03; border-color: #f59e0b; }
-    .semaforo.verde { background: linear-gradient(135deg, #065f46 0%, #059669 100%); border-color: #34d399; }
-    .semaforo.rojo { background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%); border-color: #fca5a5; }
-    .sem-header { display: flex; align-items: center; gap: 16px; }
-    .luz { width: 60px; height: 60px; border-radius: 16px; background: var(--surface-light); border: 2px solid #4b5563; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 26px; font-weight: 900; }
+    .semaforo.verde { background: linear-gradient(135deg, #065f46 0%, #059669 100%); border-color: #34d399; padding: 18px; }
+    .semaforo.rojo { background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%); border-color: #fca5a5; padding: 18px; }
+
+    .sem-header { display: flex; align-items: center; gap: 12px; }
+    .luz { width: 42px; height: 42px; border-radius: 11px; background: var(--surface-light); border: 1.5px solid #4b5563; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 20px; font-weight: 900; }
+    .semaforo.verde .luz, .semaforo.rojo .luz { width: 54px; height: 54px; font-size: 24px; }
     .semaforo.parcial .luz { background: #1d4ed8; border-color: #93c5fd; color: #fff; }
     .semaforo.alerta .luz { background: #d97706; border-color: #fde68a; color: #fff; }
     .semaforo.verde .luz { background: #34d399; border-color: #fff; color: #064e3b; }
     .semaforo.rojo .luz { background: #fca5a5; border-color: #fff; color: #7f1d1d; }
-    .status-pill { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.8px; padding: 4px 9px; border-radius: 6px; background: rgba(0,0,0,0.35); margin-bottom: 5px; text-transform: uppercase; }
-    .sem-title { font-size: 20px; font-weight: 900; line-height: 1.15; }
-    .sem-desc { font-size: 12.5px; color: rgba(255,255,255,0.92); margin-top: 4px; line-height: 1.35; }
-    .argumentos-box { display: none; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.22); flex-direction: column; gap: 8px; }
+
+    .status-pill { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.7px; padding: 2px 7px; border-radius: 5px; background: rgba(0,0,0,0.35); margin-bottom: 3px; text-transform: uppercase; }
+    .sem-title { font-size: 15px; font-weight: 900; line-height: 1.15; }
+    .semaforo.verde .sem-title, .semaforo.rojo .sem-title { font-size: 19px; }
+    .sem-desc { font-size: 11.5px; color: rgba(255,255,255,0.88); margin-top: 2px; line-height: 1.3; }
+
+    .argumentos-box { display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.22); flex-direction: column; gap: 7px; }
     .argumentos-box.show { display: flex; }
-    .arg-item { background: rgba(0,0,0,0.32); padding: 10px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; }
+    .arg-item { background: rgba(0,0,0,0.32); padding: 9px 11px; border-radius: 9px; font-size: 12px; line-height: 1.35; }
     .arg-item.fail { background: rgba(0,0,0,0.58); border-left: 4px solid #fef08a; }
     .arg-item.ok { border-left: 4px solid #6ee7b7; }
     .arg-header { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 2px; }
-    .arg-detail { font-size: 11.5px; color: rgba(255,255,255,0.88); }
+    .arg-detail { font-size: 11px; color: rgba(255,255,255,0.88); }
     .mono { font-family: "Consolas", "Courier New", monospace; font-variant-numeric: slashed-zero; }
     .char-diff { background: #fef08a; color: #7f1d1d; padding: 0 3px; border-radius: 3px; font-weight: 900; }
-    .card { background: #ffffff; color: #111827; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    .card-head { background: #f8fafc; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
-    .card-title { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 14px; color: #0f172a; }
-    .num-tag { width: 24px; height: 24px; background: #1e3a8a; color: #fff; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+
+    .card { background: #ffffff; color: #111827; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+    .card-head { background: #f8fafc; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .card-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13.5px; color: #0f172a; }
+    .num-tag { width: 22px; height: 22px; background: #1e3a8a; color: #fff; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
     .doc-status { font-size: 11px; font-weight: 800; color: #64748b; }
     .doc-status.ok { color: #059669; }
     .doc-status.busy { color: #2563eb; }
     .doc-status.incomplete { color: #dc2626; }
-    .card-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-    .btn-single-scan { width: 100%; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
-    .btn-single-scan.retake { background: linear-gradient(135deg, #b45309, #d97706); box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35); }
+
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .btn-single-scan { width: 100%; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; border: none; padding: 13px; border-radius: 11px; font-size: 13.5px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-single-scan.retake { background: linear-gradient(135deg, #b45309, #d97706); }
     .btn-single-scan:active { transform: scale(0.98); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .input-box label { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .input-box label { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 3px; }
     .missing-tag { display: none; background: #dc2626; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 900; }
     .input-box.is-missing .missing-tag { display: inline-block; }
     .input-box.is-missing label { color: #b91c1c; }
-    .input-box input { width: 100%; padding: 11px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-family: "Consolas", "Courier New", monospace; font-variant-numeric: slashed-zero; font-size: 14px; font-weight: 800; color: #0f172a; background: #f8fafc; text-transform: uppercase; transition: 0.2s; }
+    .input-box input { width: 100%; padding: 10px 9px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-family: "Consolas", "Courier New", monospace; font-variant-numeric: slashed-zero; font-size: 14px; font-weight: 800; color: #0f172a; background: #f8fafc; text-transform: uppercase; transition: 0.2s; }
     .input-box input.filled { border-color: #60a5fa; background: #eff6ff; }
-    .input-box.is-missing input { border: 2.5px solid #dc2626; background: #fef2f2; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18); animation: pulseAlert 1.5s infinite; }
+    .input-box.is-missing input { border: 2px solid #dc2626; background: #fef2f2; animation: pulseAlert 1.5s infinite; }
     .input-box.is-missing input::placeholder { color: #dc2626; font-weight: 900; opacity: 1; }
     @keyframes pulseAlert { 0%, 100% { border-color: #dc2626; } 50% { border-color: #f59e0b; } }
   </style>
@@ -80,20 +87,11 @@
 <body>
   <header>
     <div class="header-inner">
-      <div class="brand-row">
-        <div class="brand">
-          <div class="logo-box">PG</div>
-          <div>
-            <h1>PORTGATE</h1>
-            <span>Lectura Única Integrada (PDF417 + OCR)</span>
-          </div>
-        </div>
+      <div class="brand">
+        <div class="logo-box">TCE</div>
+        <h1>VALIDACIÓN CRUZADA TCE</h1>
       </div>
-      <div class="actions-bar">
-        <button onclick="cargarDemo(1)" class="btn-tool g">Simular Verde</button>
-        <button onclick="cargarDemo(2)" class="btn-tool r">Simular Rojo (0 vs O)</button>
-        <button onclick="limpiarTodo()" class="btn-tool">Nueva Unidad</button>
-      </div>
+      <button onclick="limpiarTodo()" class="btn-reset">🔄 Nueva Unidad</button>
     </div>
   </header>
 
@@ -102,9 +100,9 @@
       <div class="sem-header">
         <div id="semaforoLuz" class="luz">🛡️</div>
         <div>
-          <span id="semaforoBadge" class="status-pill">EN ESPERA DE DOCUMENTOS</span>
+          <span id="semaforoBadge" class="status-pill">EN ESPERA</span>
           <h2 id="semaforoTitulo" class="sem-title">CAPTURE TICKET Y PEDIMENTO</h2>
-          <p id="semaforoDesc" class="sem-desc">Una sola foto por documento lee código de barras y placa automáticamente.</p>
+          <p id="semaforoDesc" class="sem-desc">Tome foto al Ticket y al encabezado del Pedimento.</p>
         </div>
       </div>
       <div id="listaResultados" class="argumentos-box"></div>
@@ -117,7 +115,7 @@
       </div>
       <div class="card-body">
         <label id="btnLabelTicket" class="btn-single-scan">
-          <span id="btnTextTicket">📷 LEER TICKET COMPLETO (1 SOLO TOQUE)</span>
+          <span id="btnTextTicket">📷 LEER TICKET DE BÁSCULA</span>
           <input id="fileTicket" type="file" accept="image/*" capture="environment" hidden onchange="procesarDocumentoUnico(this, 'ticket')" />
         </label>
         <div class="grid-2">
@@ -148,7 +146,7 @@
       </div>
       <div class="card-body">
         <label id="btnLabelPed" class="btn-single-scan">
-          <span id="btnTextPed">📄 LEER PEDIMENTO COMPLETO (1 SOLO TOQUE)</span>
+          <span id="btnTextPed">📄 LEER ANEXO DE PEDIMENTO</span>
           <input id="filePedimento" type="file" accept="image/*" capture="environment" hidden onchange="procesarDocumentoUnico(this, 'pedimento')" />
         </label>
         <div class="grid-2">
@@ -200,7 +198,7 @@
       if (!file) return;
 
       const statusEl = document.getElementById(tipo === 'ticket' ? 'statusTicket' : 'statusPedimento');
-      statusEl.textContent = '⚡ Leyendo rápido...';
+      statusEl.textContent = '⚡ Procesando...';
       statusEl.className = 'doc-status busy';
 
       const reader = new FileReader();
@@ -208,6 +206,7 @@
         const img = new Image();
         img.onload = async function() {
           try {
+            // 1. Leer código de barras PDF417 sobre la imagen completa
             let codigoLeido = '';
             if (typeof ZXing !== 'undefined') {
               try {
@@ -217,15 +216,21 @@
               } catch (errCode) {}
             }
 
+            // 2. Optimizar área de lectura para OCR rápido:
+            // Si es Pedimento grande y vertical, recortamos el 65% superior donde viene PLACAS NUMERO y encabezados,
+            // descartando las tablas inferiores que hacen lento al OCR.
             const canvas = document.createElement('canvas');
-            const MAX_W = 900;
+            const esPedimentoVertical = (tipo === 'pedimento' && img.height > img.width * 1.1);
+            const srcH = esPedimentoVertical ? Math.round(img.height * 0.68) : img.height;
+            const MAX_W = 850;
             const scale = img.width > MAX_W ? MAX_W / img.width : 1;
+
             canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
+            canvas.height = Math.round(srcH * scale);
             const ctx = canvas.getContext('2d');
-            ctx.filter = 'grayscale(100%) contrast(135%)';
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const optDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            ctx.filter = 'grayscale(100%) contrast(140%)';
+            ctx.drawImage(img, 0, 0, img.width, srcH, 0, 0, canvas.width, canvas.height);
+            const optDataUrl = canvas.toDataURL('image/jpeg', 0.8);
 
             let placaExtraida = '';
             let textoOCR = '';
@@ -349,7 +354,7 @@
         el.classList.toggle('filled', lleno);
         if (!lleno && ticketEscaneado) {
           box.classList.add('is-missing');
-          el.placeholder = 'RETOMAR FOTO';
+          el.placeholder = 'RETOMAR';
           faltantesTicket.push(c.nombre);
         } else {
           box.classList.remove('is-missing');
@@ -364,7 +369,7 @@
         el.classList.toggle('filled', lleno);
         if (!lleno && pedimentoEscaneado) {
           box.classList.add('is-missing');
-          el.placeholder = 'RETOMAR FOTO';
+          el.placeholder = 'RETOMAR';
           faltantesPed.push(c.nombre);
         } else {
           box.classList.remove('is-missing');
@@ -378,12 +383,12 @@
       const btnTicket = document.getElementById('btnLabelTicket');
       const txtTicket = document.getElementById('btnTextTicket');
       if (ticketCompleto) {
-        stTicket.textContent = '✔ 4/4 Datos Capturados';
+        stTicket.textContent = '✔ Completo';
         stTicket.className = 'doc-status ok';
         btnTicket.classList.remove('retake');
         txtTicket.textContent = '📷 VOLVER A LEER TICKET';
       } else if (ticketEscaneado) {
-        stTicket.textContent = `⚠️ Faltan ${faltantesTicket.length} dato(s)`;
+        stTicket.textContent = `⚠️ Faltan ${faltantesTicket.length}`;
         stTicket.className = 'doc-status incomplete';
         btnTicket.classList.add('retake');
         txtTicket.textContent = '🔄 RETOMAR FOTO DEL TICKET';
@@ -393,12 +398,12 @@
       const btnPed = document.getElementById('btnLabelPed');
       const txtPed = document.getElementById('btnTextPed');
       if (pedimentoCompleto) {
-        stPed.textContent = '✔ 4/4 Datos Capturados';
+        stPed.textContent = '✔ Completo';
         stPed.className = 'doc-status ok';
         btnPed.classList.remove('retake');
         txtPed.textContent = '📄 VOLVER A LEER PEDIMENTO';
       } else if (pedimentoEscaneado) {
-        stPed.textContent = `⚠️ Faltan ${faltantesPed.length} dato(s)`;
+        stPed.textContent = `⚠️ Faltan ${faltantesPed.length}`;
         stPed.className = 'doc-status incomplete';
         btnPed.classList.add('retake');
         txtPed.textContent = '🔄 RETOMAR FOTO DEL PEDIMENTO';
@@ -413,9 +418,9 @@
       if (!ticketEscaneado && !pedimentoEscaneado && !ticketCompleto && !pedimentoCompleto) {
         card.className = 'semaforo';
         luz.textContent = '🛡️';
-        badge.textContent = 'EN ESPERA DE DOCUMENTOS';
+        badge.textContent = 'EN ESPERA';
         titulo.textContent = 'CAPTURE TICKET Y PEDIMENTO';
-        desc.textContent = 'Una sola foto por documento lee código de barras y placa automáticamente.';
+        desc.textContent = 'Tome foto al Ticket y al encabezado del Pedimento.';
         lista.classList.remove('show');
         return;
       }
@@ -424,9 +429,9 @@
       if (todosFaltantes.length > 0) {
         card.className = 'semaforo alerta';
         luz.textContent = '⚠️';
-        badge.textContent = 'LECTURA INCOMPLETA · RETOMAR FOTO';
-        titulo.textContent = 'FALTAN DATOS POR CAPTURAR';
-        desc.textContent = `No se logró leer: ${todosFaltantes.join(', ')}. Toque el botón naranja en el documento marcado para volver a tomar la foto bien enfocada.`;
+        badge.textContent = 'LECTURA INCOMPLETA';
+        titulo.textContent = 'RETOMAR FOTO · FALTAN DATOS';
+        desc.textContent = `Faltó leer: ${todosFaltantes.join(', ')}.`;
         lista.classList.remove('show');
         return;
       }
@@ -434,13 +439,13 @@
       if (!ticketCompleto || !pedimentoCompleto) {
         card.className = 'semaforo parcial';
         luz.textContent = '⏳';
-        badge.textContent = 'DOCUMENTO 1 DE 2 COMPLETO';
+        badge.textContent = '1 DE 2 LISTO';
         if (ticketCompleto && !pedimentoCompleto) {
           titulo.textContent = 'TICKET OK · CAPTURE PEDIMENTO';
-          desc.textContent = 'Los 4 datos del Ticket están listos. Tome ahora la foto del Anexo de Pedimento.';
+          desc.textContent = 'Tome ahora la foto del Anexo de Pedimento.';
         } else {
           titulo.textContent = 'PEDIMENTO OK · CAPTURE TICKET';
-          desc.textContent = 'Los 4 datos del Pedimento están listos. Tome ahora la foto del Ticket de Báscula.';
+          desc.textContent = 'Tome ahora la foto del Ticket de Báscula.';
         }
         lista.classList.remove('show');
         return;
@@ -515,30 +520,17 @@
       if (todoCorrecto) {
         card.className = 'semaforo verde';
         luz.textContent = '✔';
-        badge.textContent = 'DICTAMEN APROBADO · 4/4 VALIDACIONES';
+        badge.textContent = 'APROBADO · 4/4 VALIDACIONES';
         titulo.textContent = 'VERDE — LIBERAR UNIDAD';
-        desc.textContent = 'Todos los criterios documentales coinciden. Salida autorizada.';
+        desc.textContent = 'Todos los criterios coinciden. Salida autorizada.';
       } else {
         const fallos = resultados.filter(r => !r.ok).map(r => r.nombre.replace(/^\d+\.\s*/, '')).join(', ');
         card.className = 'semaforo rojo';
         luz.textContent = '✖';
-        badge.textContent = 'DICTAMEN RECHAZADO · DETENER';
+        badge.textContent = 'RECHAZADO · DETENER';
         titulo.textContent = 'ROJO — DETENER UNIDAD';
-        desc.textContent = `Motivo de rechazo: discrepancia en ${fallos}. Revise el desglose abajo.`;
+        desc.textContent = `Discrepancia en: ${fallos}. Revise el desglose abajo.`;
       }
-    }
-
-    function cargarDemo(tipo) {
-      ticketEscaneado = true;
-      pedimentoEscaneado = true;
-      if (tipo === 1) {
-        setVal('t_ped', '3655-6000590'); setVal('t_placa', 'SN 58731'); setVal('t_copia', '0891'); setVal('t_peso', '34,630.00');
-        setVal('p_ped', '3655-6000590'); setVal('p_placa', 'SN58731'); setVal('p_copia', '891'); setVal('p_peso', '34630.0000');
-      } else {
-        setVal('t_ped', '3200-6007441'); setVal('t_placa', 'SOXX521112'); setVal('t_copia', '0211'); setVal('t_peso', '89,940.00');
-        setVal('p_ped', '3200-6007441'); setVal('p_placa', 'S0XX521112'); setVal('p_copia', '0211'); setVal('p_peso', '89940');
-      }
-      validarTodo();
     }
 
     function limpiarTodo() {
@@ -551,12 +543,12 @@
       document.getElementById('statusTicket').textContent = 'Sin lectura';
       document.getElementById('statusTicket').className = 'doc-status';
       document.getElementById('btnLabelTicket').classList.remove('retake');
-      document.getElementById('btnTextTicket').textContent = '📷 LEER TICKET COMPLETO (1 SOLO TOQUE)';
+      document.getElementById('btnTextTicket').textContent = '📷 LEER TICKET DE BÁSCULA';
 
       document.getElementById('statusPedimento').textContent = 'Sin lectura';
       document.getElementById('statusPedimento').className = 'doc-status';
       document.getElementById('btnLabelPed').classList.remove('retake');
-      document.getElementById('btnTextPed').textContent = '📄 LEER PEDIMENTO COMPLETO (1 SOLO TOQUE)';
+      document.getElementById('btnTextPed').textContent = '📄 LEER ANEXO DE PEDIMENTO';
       validarTodo();
     }
   </script>
