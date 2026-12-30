@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Validación Cruzada TCE</title>
+  <title>Validación Cruzada TCE · v2.4</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -23,7 +23,8 @@
     .header-inner { max-width: 520px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; }
     .logo-box { width: 34px; height: 34px; background: linear-gradient(135deg, #1d4ed8, #3b82f6); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #fff; flex-shrink: 0; }
-    .brand h1 { font-size: 15px; font-weight: 900; letter-spacing: 0.5px; color: #fff; }
+    .brand h1 { font-size: 14.5px; font-weight: 900; letter-spacing: 0.4px; color: #fff; line-height: 1.15; }
+    .ver-badge { display: inline-block; background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4); font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 5px; margin-top: 2px; letter-spacing: 0.5px; }
     .btn-reset { background: var(--surface-light); border: 1px solid var(--border); color: #f3f4f6; padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .btn-reset:active { transform: scale(0.96); }
 
@@ -88,7 +89,10 @@
     <div class="header-inner">
       <div class="brand">
         <div class="logo-box">TCE</div>
-        <h1>VALIDACIÓN CRUZADA TCE</h1>
+        <div>
+          <h1>VALIDACIÓN CRUZADA TCE</h1>
+          <span class="ver-badge">v2.4 · ACTUALIZADO</span>
+        </div>
       </div>
       <button onclick="limpiarTodo()" class="btn-reset">🔄 Nueva Unidad</button>
     </div>
@@ -204,6 +208,13 @@
       return canvas.toDataURL('image/jpeg', 0.92);
     }
 
+    function esPlacaValida(str) {
+      if (!str || str.length < 5 || str.length > 12) return false;
+      const prohibidas = ['TRAILER', 'CAMION', 'UNIDAD', 'PLACAS', 'NUMERO', 'VEHICULO', 'CANTIDAD', 'MERCANCIA', 'CONSECUTIVO', 'PEDIMENTO'];
+      if (prohibidas.some(p => str.includes(p))) return false;
+      return /[A-Z]/.test(str) && /\d/.test(str);
+    }
+
     function extraerDatosPedimento(codigoLeido, textoOCR) {
       const fuente = codigoLeido + '\n' + textoOCR;
       const partesCode = codigoLeido ? codigoLeido.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean) : [];
@@ -214,19 +225,24 @@
       if (ped11) pedVal = `${ped11[1]}-${ped11[2]}`;
       else if (ped7) pedVal = ped7[1];
 
-      const bloqueVehiculo = textoOCR.match(/DATOS\s*DE\s*VEHICULO([\s\S]{0,160})/i);
-      const zonaBusquedaPlaca = bloqueVehiculo ? bloqueVehiculo[1] : textoOCR;
-
-      const tokens = zonaBusquedaPlaca.replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
-      const palabrasIgnorar = new Set(['DATOS', 'DE', 'VEHICULO', 'PLACAS', 'NUMERO', 'ECONOMICO', 'CANTIDAD', 'LA', 'MERCANCIA', 'CODIGO', 'BARRAS', 'CONSECUTIVO']);
+      const tokens = textoOCR.replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
       for (const tok of tokens) {
-        if (!palabrasIgnorar.has(tok) && tok.length >= 5 && tok.length <= 12 && /[A-Z]/.test(tok) && /\d/.test(tok)) {
+        if (esPlacaValida(tok)) {
           placaVal = tok;
           break;
         }
       }
+      if (!placaVal) {
+        for (let i = 0; i < tokens.length - 1; i++) {
+          const unido = tokens[i] + tokens[i + 1];
+          if (tokens[i].length >= 2 && tokens[i + 1].length >= 2 && esPlacaValida(unido)) {
+            placaVal = unido;
+            break;
+          }
+        }
+      }
 
-      const consM = textoOCR.match(/CONSECUTIVO\s*[:\.\-]?\s*0*(\d{1,4})\b/) || textoOCR.match(/\b(0\d{3})\b/);
+      const consM = textoOCR.match(/C[O0]NSECUTIV[O0]\s*[:\.\-;]?\s*0*(\d{1,4})\b/) || textoOCR.match(/\b(0\d{3})\b/);
       if (consM) {
         copiaVal = consM[1];
       } else if (partesCode.length) {
@@ -235,7 +251,7 @@
         }
       }
 
-      const cantM = textoOCR.match(/(?:CANTIDAD\s*DE\s*LA\s*MERCANCIA|CANTIDAD|MERCANCIA)\s*[:\.\-]?\s*(\d{4,6}(?:\.\d{1,4})?)/)
+      const cantM = textoOCR.match(/(?:CANTIDAD|MERCANCIA)[^\d]{0,25}(\d{4,6}(?:\.\d{1,4})?)/)
                  || textoOCR.match(/\b(\d{4,6}(?:\.\d{1,4})?)\s*(?:CANTIDAD|MERCANCIA)/);
       if (cantM && (!ped7 || cantM[1] !== ped7[1])) {
         pesoVal = cantM[1];
@@ -289,10 +305,17 @@
             if (tipo === 'ticket') {
               let pedVal = '', placaVal = '', copiaVal = '', pesoVal = '';
 
-              const matchUnidad = textoOCR.match(/UNIDAD\s*[:\.\-]\s*([A-Z0-9]{2,5}(?:\s+[A-Z0-9]{2,6})?)/);
-              if (matchUnidad) {
-                const limpia = matchUnidad[1].replace(/[^A-Z0-9]/g, '');
-                if (limpia.length >= 5 && limpia.length <= 12) placaVal = limpia;
+              const idxUnidad = textoOCR.search(/UNIDAD\s*[:\.\-;\s]/);
+              if (idxUnidad !== -1) {
+                const trozo = textoOCR.slice(idxUnidad + 6, idxUnidad + 45);
+                const subTokens = trozo.replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+                for (const t of subTokens) {
+                  if (esPlacaValida(t)) { placaVal = t; break; }
+                }
+                if (!placaVal && subTokens.length >= 2) {
+                  const unida = subTokens[0] + subTokens[1];
+                  if (esPlacaValida(unida)) placaVal = unida;
+                }
               }
 
               const fuente = codigoLeido || textoOCR;
