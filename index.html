@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Validación Cruzada TCE · v2.5</title>
+  <title>Validación Cruzada TCE · v2.6</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -91,7 +91,7 @@
         <div class="logo-box">TCE</div>
         <div>
           <h1>VALIDACIÓN CRUZADA TCE</h1>
-          <span class="ver-badge">v2.5 · CÓDIGO + PLACA</span>
+          <span class="ver-badge">v2.6 · HÍBRIDO TOTAL</span>
         </div>
       </div>
       <button onclick="limpiarTodo()" class="btn-reset">🔄 Nueva Unidad</button>
@@ -201,9 +201,6 @@
           corePath: './tesseract-core-simd-lstm.wasm.js',
           langPath: './'
         });
-        await ocrWorker.setParameters({
-          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:- '
-        });
         workerListo = true;
       } catch (e) {
         console.warn('Error iniciando worker:', e);
@@ -216,7 +213,7 @@
       if (!file) return;
 
       const statusEl = document.getElementById(tipo === 'ticket' ? 'statusTicket' : 'statusPedimento');
-      statusEl.textContent = '⚡ Leyendo código PDF417...';
+      statusEl.textContent = '⚡ Leyendo datos...';
       statusEl.className = 'doc-status busy';
 
       const reader = new FileReader();
@@ -224,53 +221,87 @@
         const img = new Image();
         img.onload = async function() {
           try {
-            if (typeof ZXing === 'undefined') {
-              alert('Falta zxing.min.js en tu repositorio.');
-              return;
+            let clean = '';
+            if (typeof ZXing !== 'undefined') {
+              try {
+                const multiReader = new ZXing.BrowserMultiFormatReader();
+                const resCode = await multiReader.decodeFromImageElement(img);
+                clean = resCode.getText().trim();
+              } catch (e1) {}
             }
-            const multiReader = new ZXing.BrowserMultiFormatReader();
-            const resCode = await multiReader.decodeFromImageElement(img);
-            const clean = resCode.getText().trim();
-            const partes = clean.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
 
-            const pedM = clean.match(/\b(\d{4})[-\s]?(\d{7})\b/);
-            const pedVal = pedM ? `${pedM[1]}-${pedM[2]}` : '';
+            let pedVal = '', copiaVal = '', pesoVal = '';
 
-            let copiaVal = '';
-            for (const p of partes) {
-              if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 9999 && (!pedM || p !== pedM[1])) {
-                copiaVal = p;
-                break;
+            if (clean) {
+              const partes = clean.split(/[|\t\n\r;]+/).map(s => s.trim()).filter(Boolean);
+              const pedM = clean.match(/\b(\d{4})[-\s]?(\d{7})\b/);
+              if (pedM) pedVal = `${pedM[1]}-${pedM[2]}`;
+
+              for (const p of partes) {
+                if (/^0*\d{1,4}$/.test(p) && parseInt(p, 10) > 0 && parseInt(p, 10) <= 9999 && (!pedM || p !== pedM[1])) {
+                  copiaVal = p;
+                  break;
+                }
+              }
+              for (const p of partes) {
+                const n = p.replace(/,/g, '');
+                if (/^\d{3,6}(?:\.\d{1,4})?$/.test(n) && parseFloat(n) >= 500 && parseFloat(n) <= 200000 && (!pedM || n !== pedM[1])) {
+                  pesoVal = p;
+                  break;
+                }
               }
             }
 
-            let pesoVal = '';
-            for (const p of partes) {
-              const n = p.replace(/,/g, '');
-              if (/^\d{3,6}(?:\.\d{1,4})?$/.test(n) && parseFloat(n) >= 500 && parseFloat(n) <= 200000 && (!pedM || n !== pedM[1])) {
-                pesoVal = p;
-                break;
+            if (!pedVal || !copiaVal || !pesoVal) {
+              if (typeof Tesseract !== 'undefined') {
+                if (!workerListo) await inicializarMotorTurbo();
+                const canvas = document.createElement('canvas');
+                const scale = Math.max(img.width, img.height) > 1500 ? 1500 / Math.max(img.width, img.height) : 1;
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.filter = 'grayscale(100%) contrast(160%)';
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                const resOCR = await ocrWorker.recognize(canvas.toDataURL('image/jpeg', 0.9));
+                const txt = resOCR.data.text.toUpperCase();
+
+                if (!pedVal) {
+                  const ped11 = txt.match(/\b(\d{4})[-\s]?(\d{7})\b/);
+                  const ped7 = txt.match(/\bP\.?\s*(\d{7})\b/) || txt.match(/\b(\d{7})\b/);
+                  if (ped11) pedVal = `${ped11[1]}-${ped11[2]}`;
+                  else if (ped7) pedVal = ped7[1];
+                }
+                if (!copiaVal) {
+                  const cM = txt.match(/(?:CONSECUTIVO|COPIA\s*SIMPLE|COPIA)[^\d]{0,15}0*(\d{1,4})\b/) || txt.match(/\b(0\d{3})\b/);
+                  if (cM) copiaVal = cM[1];
+                }
+                if (!pesoVal) {
+                  const wM = txt.match(/NETO[^\d]{0,20}(\d{1,3}(?:[,\.]\d{3})+(?:\.\d{2})?)/)
+                          || txt.match(/(?:CANTIDAD|MERCANCIA)[^\d]{0,25}(\d{4,6}(?:\.\d{1,4})?)/)
+                          || txt.match(/(\d{2,3},\d{3}\.\d{2})\s*KG/);
+                  if (wM) pesoVal = wM[1];
+                }
               }
             }
 
             if (tipo === 'ticket') {
               ticketEscaneado = true;
-              setVal('t_ped', pedVal);
-              setVal('t_copia', copiaVal);
-              setVal('t_peso', pesoVal);
+              if (pedVal) setVal('t_ped', pedVal);
+              if (copiaVal) setVal('t_copia', copiaVal);
+              if (pesoVal) setVal('t_peso', pesoVal);
             } else {
               pedimentoEscaneado = true;
-              setVal('p_ped', pedVal);
-              setVal('p_copia', copiaVal);
-              setVal('p_peso', pesoVal);
+              if (pedVal) setVal('p_ped', pedVal);
+              if (copiaVal) setVal('p_copia', copiaVal);
+              if (pesoVal) setVal('p_peso', pesoVal);
             }
 
             if (navigator.vibrate) navigator.vibrate(90);
             validarTodo();
           } catch (err) {
-            statusEl.textContent = '⚠️ Código no detectado';
+            statusEl.textContent = '⚠️ Error al leer';
             statusEl.className = 'doc-status incomplete';
-            alert('No se alcanzó a leer el código de barras. Acerca un poco más la cámara al código PDF417.');
           } finally {
             input.value = '';
           }
@@ -301,24 +332,24 @@
             if (!workerListo) await inicializarMotorTurbo();
 
             const canvas = document.createElement('canvas');
-            const cropX = img.width * 0.10;
-            const cropY = img.height * 0.25;
-            const cropW = img.width * 0.80;
-            const cropH = img.height * 0.50;
+            const cropX = img.width * 0.08;
+            const cropY = img.height * 0.20;
+            const cropW = img.width * 0.84;
+            const cropH = img.height * 0.60;
 
-            const scale = cropW > 900 ? 900 / cropW : 1;
+            const scale = cropW > 1000 ? 1000 / cropW : 1;
             canvas.width = Math.round(cropW * scale);
             canvas.height = Math.round(cropH * scale);
 
             const ctx = canvas.getContext('2d');
-            ctx.filter = 'grayscale(100%) contrast(175%)';
+            ctx.filter = 'grayscale(100%) contrast(180%)';
             ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
-            const resOCR = await ocrWorker.recognize(canvas.toDataURL('image/jpeg', 0.9));
+            const resOCR = await ocrWorker.recognize(canvas.toDataURL('image/jpeg', 0.92));
             const texto = resOCR.data.text.toUpperCase();
 
             let placaEncontrada = '';
-            const mEtiqueta = texto.match(/(?:UNIDAD|PLACAS?\s*N[U0O]MER[O0])\s*[:\.\-]?\s*([A-Z0-9]{2,5}(?:\s+[A-Z0-9]{2,6})?)/);
+            const mEtiqueta = texto.match(/(?:UNIDAD|PLACAS?\s*N[U0O]MER[O0])\s*[:\.\-;]?\s*([A-Z0-9]{2,5}(?:\s+[A-Z0-9]{2,6})?)/);
             if (mEtiqueta) {
               const cand = mEtiqueta[1].replace(/[^A-Z0-9]/g, '');
               if (cand.length >= 5 && cand.length <= 12) placaEncontrada = cand;
