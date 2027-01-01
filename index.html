@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Validación Cruzada TCE · v5.3</title>
+  <title>Validación Cruzada TCE · v5.4</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -87,7 +87,7 @@
         <div class="logo-box">TCE</div>
         <div>
           <h1>VALIDACIÓN CRUZADA TCE</h1>
-          <span class="ver-badge">v5.3 · GEMINI DIRECTO</span>
+          <span class="ver-badge">v5.4 · GEMINI 3.5 IA</span>
         </div>
       </div>
       <div class="header-btns">
@@ -188,7 +188,7 @@
 
     function configurarApiKey() {
       const actual = localStorage.getItem('gemini_api_key_tce') || '';
-      const nueva = prompt('Pega tu API Key gratuita de Google AI Studio (AIza...):', actual);
+      const nueva = prompt('Pega tu API Key gratuita de Google AI Studio:', actual);
       if (nueva !== null) {
         localStorage.setItem('gemini_api_key_tce', nueva.trim());
         actualizarEstadoLlave();
@@ -235,7 +235,7 @@
               : 'Extrae de este Anexo de Pedimento aduanal en JSON puro sin markdown: {"pedimento":"numero de pedimento ej 6011279 o 3200-6011279","placa":"valor de PLACAS NUMERO sin espacios ej 98BD7F","copia":"numero de Consecutivo ej 0628","peso":"valor numerico de CANTIDAD DE LA MERCANCIA ej 36060"}. Si algun dato no es visible dejalo vacio.';
 
             const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-            const apiUrl = `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const apiUrl = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
 
             const response = await fetch(apiUrl, {
               method: 'POST',
